@@ -1,0 +1,9 @@
+{
+  "id": "claude-os-hud",
+  "name": "Claude OS HUD (Central Live)",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Jarvis / Claude OS Dashboard & Live-Orb direkt in Obsidian — 100% angebunden an Central Station & Second Brain.",
+  "author": "Sascha Kruss / Antigravity",
+  "isDesktopOnly": true
+}

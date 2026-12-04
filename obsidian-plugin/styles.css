@@ -1,0 +1,273 @@
+/* Editorial Gold — Warm Anthracite, Brushed Gold & Champagne Cream */
+.cos-wrap {
+  padding: 20px 24px 32px;
+  height: 100%;
+  overflow-y: auto;
+  background: radial-gradient(circle at 88% 6%, rgba(212, 175, 55, 0.09), transparent 44%),
+              linear-gradient(180deg, #141920 0%, #12161c 55%, #0e1217 100%);
+  color: #f4efe6;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.20);
+}
+.cos-title {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  font-size: 22px;
+  color: #f4efe6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cos-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e6c978 0%, #d4af37 55%, #b5892d 100%);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.55);
+}
+.cos-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cos-toggle {
+  display: inline-flex;
+  background: #0e1217;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+.cos-toggle button {
+  border: none;
+  background: transparent;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: #b8b2a6;
+  box-shadow: none;
+}
+.cos-toggle button.is-active {
+  background: linear-gradient(135deg, #e6c978 0%, #d4af37 55%, #b5892d 100%);
+  color: #181c22;
+  font-weight: 600;
+}
+.cos-badge {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  color: #b8b2a6;
+}
+.cos-badge.ok {
+  color: #9fd3b4;
+  border-color: rgba(159, 211, 180, 0.38);
+  background: rgba(159, 211, 180, 0.12);
+}
+.cos-badge.warn {
+  color: #e6c978;
+  border-color: rgba(230, 201, 120, 0.4);
+  background: rgba(212, 175, 55, 0.12);
+}
+
+.cos-usage {
+  background: #1a2028;
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  border-radius: 14px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+}
+.cos-usage-top {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: #e6c978;
+  margin-bottom: 7px;
+}
+.cos-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(212, 175, 55, 0.14);
+  overflow: hidden;
+}
+.cos-bar > div {
+  height: 100%;
+  background: linear-gradient(135deg, #e6c978 0%, #d4af37 55%, #b5892d 100%);
+  border-radius: 99px;
+}
+
+.cos-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (max-width: 820px) { .cos-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cos-kpi {
+  background: #1a2028;
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  border-radius: 14px;
+  padding: 13px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+.cos-kpi-label {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: #e6c978;
+  text-transform: uppercase;
+}
+.cos-kpi-val {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: #f4efe6;
+  margin: 4px 0 2px;
+}
+.cos-kpi-sub {
+  font-size: 12px;
+  color: #b8b2a6;
+}
+
+/* Champagne Cream Highlight Card */
+.cos-featured {
+  background: linear-gradient(145deg, #f3ead8 0%, #efe2c8 100%);
+  color: #181c22;
+  border: 1px solid rgba(181, 137, 45, 0.42);
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.cos-featured .cos-kpi-label { color: #b5892d; }
+.cos-featured-title {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-weight: 600;
+  font-size: 20px;
+  color: #181c22;
+  margin-top: 3px;
+}
+.cos-featured-sub {
+  font-size: 13px;
+  color: #545a64;
+  margin-top: 2px;
+}
+
+.cos-section-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 10px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e6c978;
+}
+.cos-skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.cos-skill-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: #1a2028;
+  border: 1px solid rgba(212, 175, 55, 0.26);
+  cursor: pointer;
+  text-align: left;
+  height: auto;
+  box-shadow: none;
+}
+.cos-skill-btn:hover {
+  border-color: rgba(212, 175, 55, 0.58);
+  background: rgba(212, 175, 55, 0.14);
+}
+.cos-skill-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: #f4efe6;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cos-skill-meta {
+  font-size: 11.5px;
+  color: #b8b2a6;
+}
+
+.cos-panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 900px) { .cos-panels { grid-template-columns: 1fr; } }
+.cos-panel {
+  background: #1a2028;
+  border: 1px solid rgba(212, 175, 55, 0.24);
+  border-radius: 16px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cos-item {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #141920;
+  border: 1px solid rgba(212, 175, 55, 0.14);
+  cursor: pointer;
+}
+.cos-item:hover { border-color: rgba(212, 175, 55, 0.48); }
+.cos-item-title { font-weight: 600; font-size: 13px; color: #f4efe6; }
+.cos-item-meta { font-size: 12px; color: #b8b2a6; margin-top: 2px; }
+
+/* Sidebar Orb View */
+.cos-orb-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 12px;
+  gap: 10px;
+  height: 100%;
+  text-align: center;
+  background: linear-gradient(180deg, #141920 0%, #0e1217 100%);
+}
+.cos-orb-canvas { width: 150px; height: 150px; cursor: pointer; }
+.cos-orb-title {
+  font-family: 'EB Garamond', Georgia, serif;
+  font-size: 18px;
+  color: #e6c978;
+  font-weight: 600;
+}
+.cos-orb-status { font-size: 12.5px; color: #b8b2a6; }
+.cos-orb-btns { display: flex; flex-direction: column; width: 100%; gap: 7px; margin-top: 6px; }
+.cos-orb-btns button { width: 100%; border-radius: 12px; }
+.cos-orb-input { width: 100%; margin-top: 6px; border-radius: 10px; }

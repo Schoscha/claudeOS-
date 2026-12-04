@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude OS — Kommandozentrale (Central Live)</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-deepest: #0e1217;
+    --background: #12161c;
+    --surface-low: #141920;
+    --surface: #1a2028;
+    --surface-high: #222933;
+
+    --on-surface: #f4efe6;
+    --on-surface-muted: #b8b2a6;
+    --cream-gradient: linear-gradient(145deg, #f3ead8 0%, #efe2c8 100%);
+    --ink: #181c22;
+    --ink-muted: #545a64;
+
+    --gold: #d4af37;
+    --gold-soft: #e6c978;
+    --gold-brushed: #b5892d;
+    --gold-btn: linear-gradient(135deg, rgba(212, 175, 55, 0.18) 0%, rgba(181, 137, 45, 0.10) 100%);
+    --gold-solid: linear-gradient(135deg, #e6c978 0%, #d4af37 55%, #b5892d 100%);
+
+    --positive: #9fd3b4;
+    --warning: #e6c978;
+    --error: #e57373;
+
+    --border-subtle: rgba(212, 175, 55, 0.18);
+    --border-card: rgba(212, 175, 55, 0.28);
+    --border-active: rgba(212, 175, 55, 0.52);
+    --border-cream: rgba(181, 137, 45, 0.42);
+    --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --catchlight: inset 0 1px 0 rgba(243, 234, 216, 0.06);
+
+    --font-headline: 'EB Garamond', Georgia, serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-label: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: radial-gradient(circle at 88% 6%, rgba(212, 175, 55, 0.09), transparent 44%),
+                linear-gradient(180deg, #141920 0%, #12161c 55%, #0e1217 100%);
+    color: var(--on-surface);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  a { color: var(--gold-soft); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  button {
+    font-family: var(--font-body); font-size: 13.5px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--border-card);
+    background: var(--gold-btn); color: var(--on-surface);
+    border-radius: 14px; padding: 9px 15px; transition: all 0.18s ease;
+  }
+  button:hover { border-color: var(--border-active); background: rgba(212, 175, 55, 0.22); }
+  button.primary { background: var(--gold-solid); color: var(--ink); border-color: var(--gold-soft); font-weight: 600; }
+  button.subtle { background: rgba(243, 234, 216, 0.04); border-color: var(--border-subtle); color: var(--on-surface-muted); }
+  button.subtle:hover { color: var(--on-surface); border-color: var(--border-card); }
+  input, textarea, select {
+    background: var(--bg-deepest); color: var(--on-surface);
+    border: 1px solid var(--border-subtle); border-radius: 12px;
+    padding: 10px 13px; font-family: var(--font-body); font-size: 14px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--gold); }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    padding: 14px 28px; background: rgba(20, 25, 32, 0.94);
+    border-bottom: 1px solid var(--border-subtle); backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-emblem { width: 12px; height: 12px; border-radius: 50%; background: var(--gold-solid); box-shadow: 0 0 14px rgba(212, 175, 55, 0.55); }
+  .brand-title { font-family: var(--font-headline); font-size: 22px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.1; }
+  .brand-sub { font-family: var(--font-label); font-size: 11px; color: var(--on-surface-muted); letter-spacing: 0.06em; }
+
+  .mode-switch {
+    display: inline-flex; background: var(--bg-deepest); border: 1px solid var(--border-card);
+    border-radius: 999px; padding: 3px; gap: 4px;
+  }
+  .mode-btn { border: none; border-radius: 999px; padding: 6px 16px; background: transparent; color: var(--on-surface-muted); font-size: 13px; }
+  .mode-btn.active { background: var(--gold-solid); color: var(--ink); font-weight: 600; }
+
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .status-pill {
+    font-family: var(--font-label); font-size: 11.5px; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--border-subtle); color: var(--on-surface-muted);
+  }
+  .status-pill.ok { color: var(--positive); border-color: rgba(159, 211, 180, 0.38); background: rgba(159, 211, 180, 0.10); }
+  .status-pill.warn { color: var(--warning); border-color: rgba(230, 201, 120, 0.4); background: rgba(230, 201, 120, 0.10); }
+  .status-pill.err { color: var(--error); border-color: rgba(229, 115, 115, 0.38); background: rgba(229, 115, 115, 0.10); }
+
+  .page {
+    max-width: 1320px; margin: 0 auto; padding: 24px 24px 64px;
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px;
+  }
+  @media (max-width: 980px) { .page { grid-template-columns: 1fr; padding: 16px 14px 64px; } .topbar { padding: 12px 16px; } }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border-card); border-radius: 16px;
+    padding: 20px 22px; box-shadow: var(--shadow-card), var(--catchlight);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .card.cream { background: var(--cream-gradient); color: var(--ink); border-color: var(--border-cream); }
+  .card.cream .kicker { color: var(--gold-brushed); }
+  .card.cream .muted { color: var(--ink-muted); }
+
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .kicker { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-soft); }
+  h2 { margin: 2px 0 0; font-family: var(--font-headline); font-size: 24px; font-weight: 600; line-height: 1.2; }
+  .muted { color: var(--on-surface-muted); font-size: 13.5px; }
+
+  .voice-hero {
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 22px;
+    background: radial-gradient(circle at 50% 34%, rgba(212, 175, 55, 0.14), rgba(26, 32, 40, 0.94) 68%);
+  }
+  #orbCanvas { width: 185px; height: 185px; cursor: pointer; }
+  .voice-status { font-family: var(--font-headline); font-size: 22px; margin-top: 4px; }
+  .voice-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+
+  .actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; }
+  .action-tile {
+    background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 14px;
+    padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .action-tile:hover { border-color: var(--border-active); }
+  .action-title { font-weight: 600; font-size: 14px; }
+  .action-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mini { padding: 5px 10px; font-size: 12px; border-radius: 10px; }
+
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .row-item { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 11px 13px; }
+  .card.cream .row-item { background: rgba(24, 28, 34, 0.06); border-color: rgba(181, 137, 45, 0.28); }
+  .row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .row-title { font-weight: 600; font-size: 14px; }
+  .badge {
+    font-family: var(--font-label); font-size: 10.5px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(212, 175, 55, 0.16); color: var(--gold-soft); white-space: nowrap;
+  }
+  .badge.ok { background: rgba(159, 211, 180, 0.16); color: var(--positive); }
+
+  .vitals-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .vital-box { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 11px 12px; text-align: center; }
+  .vital-num { font-family: var(--font-headline); font-size: 26px; font-weight: 600; color: var(--gold-soft); }
+  .vital-lbl { font-family: var(--font-label); font-size: 10.5px; color: var(--on-surface-muted); text-transform: uppercase; }
+
+  .chat-log { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+  .msg { padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+  .msg.sascha { align-self: flex-end; max-width: 88%; background: rgba(212, 175, 55, 0.16); border: 1px solid var(--border-active); }
+  .msg.claude { align-self: flex-start; max-width: 92%; background: var(--surface-low); border: 1px solid var(--border-subtle); }
+  .msg-meta { font-family: var(--font-label); font-size: 10.5px; color: var(--gold-soft); margin-bottom: 3px; }
+  .chat-form { display: flex; gap: 8px; }
+  .chat-form input { flex: 1; min-width: 0; }
+
+  .term-drawer {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: var(--bg-deepest); border-top: 1px solid var(--border-active);
+    display: none; flex-direction: column; height: 340px;
+  }
+  .term-drawer.open { display: flex; }
+  .term-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px; background: var(--surface-low); border-bottom: 1px solid var(--border-subtle); }
+  .term-drawer iframe { flex: 1; width: 100%; border: none; background: #000; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(10,13,18,.78); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 500px; background: var(--surface); border: 1px solid var(--border-active); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .modal label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--on-surface-muted); }
+
+  .toast { position: fixed; bottom: 20px; right: 20px; z-index: 60; background: var(--surface-high); border: 1px solid var(--gold); padding: 11px 16px; border-radius: 14px; display: none; align-items: center; gap: 12px; }
+  .toast.show { display: flex; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-emblem"></span>
+    <div>
+      <div class="brand-title">Claude OS · Central</div>
+      <div class="brand-sub">Editorial Gold Kommandozentrale · Verbunden mit Central Station</div>
+    </div>
+  </div>
+
+  <div class="mode-switch">
+    <button class="mode-btn active" id="btnModeClaude" onclick="setMode('fcc-claude')">Claude</button>
+    <button class="mode-btn" id="btnModeCodex" onclick="setMode('fcc-codex')">Codex</button>
+  </div>
+
+  <div class="top-right">
+    <span class="status-pill ok" id="pillApi">● Verbunden</span>
+    <span class="status-pill" id="pillAmpel">Dienste —</span>
+    <button class="subtle" onclick="refreshAll()">Aktualisieren</button>
+    <a href="/main/" style="font-size:13px;padding:7px 12px;border:1px solid var(--border-subtle);border-radius:12px;">↗ Central Station</a>
+  </div>
+</header>
+
+<main class="page">
+  <!-- LINKS: SPRACHE, CHAT & SCHNELL-AKTIONEN -->
+  <div class="stack">
+    <section class="card voice-hero">
+      <div class="kicker">Zentrale Steuerung</div>
+      <canvas id="orbCanvas" width="370" height="370" onclick="toggleVoice()"></canvas>
+      <div class="voice-status" id="orbLabel">Bereit für deine Eingabe</div>
+      <div class="muted" id="orbSub" style="max-width:460px;">Sprich direkt eine Frage ein, starte eine Aktion oder öffne dein laufendes Terminal.</div>
+      <div class="voice-controls">
+        <button class="primary" id="btnVoice" onclick="toggleVoice()">🎙 Spracheingabe</button>
+        <button onclick="openTerminal('station')">⌘ Terminal öffnen</button>
+        <button onclick="window.open('http://100.71.9.93:8894/','_blank')">◎ Live-Ring öffnen</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Direkter Austausch</div>
+          <h2>Central-Chat</h2>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge" id="chatStatus">bereit</span>
+          <button class="subtle mini" onclick="resetChat()">Neu starten</button>
+        </div>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" onsubmit="sendChat(event)">
+        <input id="chatInput" placeholder="Frage stellen oder Auftrag geben…" autocomplete="off">
+        <button type="submit" class="primary">Senden</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Zentrale Knöpfe</div>
+          <h2>Schnell-Aktionen (<span id="knoepfeModeLabel">Claude</span>)</h2>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="knopfFilter" placeholder="Suchen…" style="padding:6px 10px;width:130px;font-size:13px;" oninput="renderKnoepfe()">
+          <button class="primary mini" onclick="openKnopfModal()">+ Neuer Knopf</button>
+        </div>
+      </div>
+      <div class="actions-grid" id="knoepfeGrid"></div>
+    </section>
+  </div>
+
+  <!-- RECHTS: HEUTE (CREAM), PLÄNE, AKTIVITÄT & SERVER -->
+  <div class="stack">
+    <section class="card cream">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Tagesfokus</div>
+          <h2>Was heute wichtig ist</h2>
+        </div>
+        <span class="muted" id="heuteCount">0 Punkte</span>
+      </div>
+      <div class="list" id="heuteList"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Projektfortschritt</div>
+          <h2>Aktive Auftrags-Pläne</h2>
+        </div>
+        <span class="badge" id="planCount">0</span>
+      </div>
+      <div class="list" id="planList"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Letzte Ereignisse</div>
+          <h2>Was zuletzt passiert ist</h2>
+        </div>
+        <span class="badge" id="aktCount">0</span>
+      </div>
+      <div class="list" id="aktList"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Server-Zustand</div>
+          <h2>Rechner &amp; Nutzung</h2>
+        </div>
+        <span class="muted" id="usageText">—</span>
+      </div>
+      <div class="vitals-row" id="vitalsGrid"></div>
+    </section>
+  </div>
+</main>
+
+<!-- PERSISTENT TERMINAL DRAWER -->
+<div class="term-drawer" id="termDrawer">
+  <div class="term-bar">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="kicker">Laufendes Terminal (bleibt beim Schließen aktiv)</span>
+      <button class="subtle mini" onclick="openTerminal('station')">Station</button>
+      <button class="subtle mini" onclick="openTerminal('herdr')">Herdr</button>
+    </div>
+    <button class="subtle mini" onclick="closeTerminal()">Ausblenden</button>
+  </div>
+  <iframe id="termFrame" src="about:blank"></iframe>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="knopfModal">
+  <div class="modal">
+    <div>
+      <div class="kicker">Zentraler Knopf</div>
+      <h2 id="modalTitle" style="font-size:22px;">Neuer Knopf</h2>
+    </div>
+    <input type="hidden" id="mId">
+    <label>Titel<input id="mTitel" maxlength="80"></label>
+    <label>Standard-Assistent
+      <select id="mAgent">
+        <option value="fcc-claude">Claude</option>
+        <option value="fcc-codex">Codex</option>
+        <option value="claude">Claude (Kontingent)</option>
+        <option value="opencode">OpenCode</option>
+        <option value="gemini">Gemini</option>
+      </select>
+    </label>
+    <label>Aufgaben-Beschreibung<textarea id="mPrompt" rows="4"></textarea></label>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="subtle" onclick="closeKnopfModal()">Abbrechen</button>
+      <button class="primary" onclick="saveKnopf()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastText"></span><span id="toastAction"></span></div>
+
+<script>
+const API = "/station-api";
+let currentMode = "fcc-claude";
+let knoepfeCache = [];
+let orbState = "idle";
+let recognition = null;
+let isListening = false;
+
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+function showToast(msg, undoId) {
+  document.getElementById("toastText").textContent = msg;
+  document.getElementById("toastAction").innerHTML = undoId ? `<button class="mini" onclick="undoDelete('${esc(undoId)}')">Rückgängig</button>` : "";
+  const t = document.getElementById("toast");
+  t.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.classList.remove("show"), 5500);
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  const isCodex = mode === "fcc-codex";
+  document.getElementById("btnModeClaude").classList.toggle("active", !isCodex);
+  document.getElementById("btnModeCodex").classList.toggle("active", isCodex);
+  document.getElementById("knoepfeModeLabel").textContent = isCodex ? "Codex" : "Claude";
+  showToast("Assistent umgestellt auf " + (isCodex ? "Codex" : "Claude"));
+}
+
+async function apiGet(p) {
+  const r = await fetch(API + p, { credentials: "same-origin" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+async function apiPost(p, b) {
+  const r = await fetch(API + p, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function loadCockpit() {
+  try {
+    const d = await apiGet("/cockpit");
+    document.getElementById("pillApi").className = "status-pill ok";
+    document.getElementById("pillApi").textContent = "● Verbunden";
+    const amp = d.ampeln || {};
+    const el = document.getElementById("pillAmpel");
+    el.textContent = `Dienste: ${amp.gruen || 0} OK · ${amp.rot || 0} Fehler`;
+    el.className = "status-pill " + ((amp.rot || 0) > 0 ? "warn" : "ok");
+    document.getElementById("vitalsGrid").innerHTML = (d.rechner || []).slice(0, 3).map(r => `
+      <div class="vital-box">
+        <div class="vital-num">${r.ram_prozent ?? "—"}%</div>
+        <div class="vital-lbl">${esc(r.id || r.name)} RAM</div>
+        <div class="muted" style="font-size:11.5px;">Platte ${r.platte_prozent ?? "—"}%</div>
+      </div>
+    `).join("");
+  } catch {
+    document.getElementById("pillApi").className = "status-pill err";
+    document.getElementById("pillApi").textContent = "○ Nicht angemeldet";
+  }
+}
+
+async function loadUsage() {
+  try {
+    const d = await apiGet("/modelle/verbrauch");
+    const t30 = d["30_tage"] || {};
+    document.getElementById("usageText").textContent = `${t30.aufrufe || 0} Aufrufe (30 Tage)`;
+  } catch {}
+}
+
+async function loadHeute() {
+  try {
+    const d = await apiGet("/heute/liste");
+    const items = d.items || [];
+    document.getElementById("heuteCount").textContent = `${items.length} Punkte`;
+    document.getElementById("heuteList").innerHTML = items.length
+      ? items.slice(0, 5).map(it => `<div class="row-item"><div class="row-title">${esc(it.titel)}</div><div class="muted" style="margin-top:3px;">${esc((it.detail || "").slice(0, 120))}</div></div>`).join("")
+      : `<div class="muted">Alles erledigt — keine offenen Punkte für heute.</div>`;
+  } catch {}
+}
+
+async function loadKnoepfe() {
+  try {
+    const d = await apiGet("/knoepfe");
+    knoepfeCache = d.knoepfe || [];
+    renderKnoepfe();
+  } catch {}
+}
+
+function renderKnoepfe() {
+  const q = (document.getElementById("knopfFilter").value || "").toLowerCase().trim();
+  const list = knoepfeCache.filter(k => !q || (k.titel || "").toLowerCase().includes(q));
+  document.getElementById("knoepfeGrid").innerHTML = list.slice(0, 10).map(k => `
+    <div class="action-tile">
+      <div class="action-title">${esc(k.titel)}</div>
+      <div class="action-bar">
+        <button class="primary mini" onclick="runKnopf('${esc(k.id)}')">Starten</button>
+        <button class="subtle mini" onclick="editKnopf('${esc(k.id)}')">Bearbeiten</button>
+        <button class="subtle mini" onclick="deleteKnopf('${esc(k.id)}')" title="Löschen">🗑</button>
+      </div>
+    </div>
+  `).join("") || `<div class="muted">Keine Knöpfe gefunden.</div>`;
+}
+
+async function runKnopf(id) {
+  const k = knoepfeCache.find(x => x.id === id);
+  orbState = "working";
+  document.getElementById("orbLabel").textContent = `Starte „${k ? k.titel : id}“…`;
+  const res = await apiPost("/knoepfe/ausfuehren", { id, agent: currentMode });
+  orbState = "idle";
+  document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
+  if (res.ok) { showToast(`Gestartet: ${k ? k.titel : id}`); setTimeout(() => { loadPlaene(); loadAktivitaet(); }, 1500); }
+}
+
+function openKnopfModal(k) {
+  document.getElementById("mId").value = k ? k.id : "";
+  document.getElementById("mTitel").value = k ? k.titel : "";
+  document.getElementById("mAgent").value = k ? (k.agent || currentMode) : currentMode;
+  document.getElementById("mPrompt").value = k ? k.prompt : "";
+  document.getElementById("modalTitle").textContent = k ? "Knopf bearbeiten" : "Neuer Knopf";
+  document.getElementById("knopfModal").classList.add("open");
+}
+function closeKnopfModal() { document.getElementById("knopfModal").classList.remove("open"); }
+function editKnopf(id) { const k = knoepfeCache.find(x => x.id === id); if (k) openKnopfModal(k); }
+async function saveKnopf() {
+  const body = { id: document.getElementById("mId").value || undefined, titel: document.getElementById("mTitel").value.trim(), agent: document.getElementById("mAgent").value, prompt: document.getElementById("mPrompt").value.trim() };
+  if (!body.titel || !body.prompt) return showToast("Bitte Titel und Beschreibung angeben.");
+  const res = await apiPost("/knoepfe/speichern", body);
+  if (res.ok) { closeKnopfModal(); showToast("Zentral gespeichert."); loadKnoepfe(); }
+}
+async function deleteKnopf(id) {
+  if ((await apiPost("/knoepfe/loeschen", { id })).ok) { showToast("In den Mülleimer verschoben.", id); loadKnoepfe(); }
+}
+async function undoDelete(id) {
+  if ((await apiPost("/knoepfe/wiederherstellen", { id })).ok) { showToast("Wiederhergestellt."); loadKnoepfe(); }
+}
+
+async function loadChat() {
+  try {
+    const d = await apiGet("/claude-chat/stand");
+    document.getElementById("chatStatus").textContent = d.status || "bereit";
+    const log = document.getElementById("chatLog");
+    log.innerHTML = (d.nachrichten || []).slice(-10).map(m => `
+      <div class="msg ${m.rolle === 'sascha' ? 'sascha' : 'claude'}">
+        <div class="msg-meta">${m.rolle === 'sascha' ? 'Du' : 'Claude'} · ${esc((m.zeit || '').replace('T',' ').slice(11,16))}</div>
+        ${esc(m.text)}
+      </div>
+    `).join("") || `<div class="muted">Noch keine Nachrichten.</div>`;
+    log.scrollTop = log.scrollHeight;
+  } catch {}
+}
+async function sendChat(ev) {
+  if (ev) ev.preventDefault();
+  const inp = document.getElementById("chatInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  orbState = "working";
+  document.getElementById("orbLabel").textContent = "Antwort wird erstellt…";
+  await apiPost("/claude-chat/senden", { text });
+  await loadChat();
+  setTimeout(async () => { await loadChat(); orbState = "idle"; document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe"; }, 3500);
+}
+async function resetChat() { await apiPost("/claude-chat/neu", {}); showToast("Neuer Chat gestartet."); loadChat(); }
+
+async function loadPlaene() {
+  try {
+    const d = await apiGet("/plan/liste");
+    const list = d.plaene || [];
+    document.getElementById("planCount").textContent = list.length;
+    document.getElementById("planList").innerHTML = list.slice(0, 5).map(p => `
+      <div class="row-item"><div class="row-top"><span class="row-title">${esc(p.titel || p.id)}</span><span class="badge ${p.status === 'fertig' ? 'ok' : ''}">${esc(p.status || 'aktiv')}</span></div><div class="muted" style="margin-top:3px;">${esc(p.agent || '')}</div></div>
+    `).join("") || `<div class="muted">Keine Pläne vorhanden.</div>`;
+  } catch {}
+}
+
+async function loadAktivitaet() {
+  try {
+    const d = await apiGet("/aktivitaet");
+    const list = d.eintraege || [];
+    document.getElementById("aktCount").textContent = list.length;
+    document.getElementById("aktList").innerHTML = list.slice(0, 5).map(a => `
+      <div class="row-item"><div class="row-top"><span class="row-title">${esc(a.wer || 'Agent')}</span><span class="muted">${esc((a.zeit || '').slice(11,16))}</span></div><div class="muted" style="margin-top:3px;">${esc((a.was || '').slice(0, 110))}</div></div>
+    `).join("") || `<div class="muted">Keine Einträge.</div>`;
+  } catch {}
+}
+
+function openTerminal(which) {
+  const frame = document.getElementById("termFrame");
+  const url = which === "herdr" ? "/herdr/t/" : "/terminal/t/";
+  if (!frame.src.endsWith(url)) frame.src = url;
+  document.getElementById("termDrawer").classList.add("open");
+}
+function closeTerminal() { document.getElementById("termDrawer").classList.remove("open"); }
+
+function toggleVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return showToast("Browser-Spracherkennung nicht verfügbar.");
+  if (isListening && recognition) return recognition.stop();
+  recognition = new SR();
+  recognition.lang = "de-DE";
+  recognition.onstart = () => { isListening = true; orbState = "listening"; document.getElementById("orbLabel").textContent = "Ich höre zu…"; document.getElementById("btnVoice").textContent = "⏹ Stoppen"; };
+  recognition.onresult = (e) => {
+    const txt = Array.from(e.results).map(r => r[0].transcript).join(" ");
+    document.getElementById("chatInput").value = txt;
+    if (e.results[e.results.length - 1].isFinal) sendChat();
+  };
+  recognition.onend = () => { isListening = false; orbState = "idle"; document.getElementById("btnVoice").textContent = "🎙 Spracheingabe"; document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe"; };
+  recognition.start();
+}
+
+(function initOrb() {
+  const c = document.getElementById("orbCanvas"), ctx = c.getContext("2d");
+  const N = 140, pts = Array.from({ length: N }, (_, i) => ({ phi: Math.acos(1 - 2 * (i + 0.5) / N), theta: Math.PI * (1 + Math.sqrt(5)) * i }));
+  let t = 0;
+  (function loop() {
+    t += orbState === "listening" ? 0.03 : orbState === "working" ? 0.02 : 0.009;
+    const w = c.width, h = c.height, cx = w / 2, cy = h / 2;
+    ctx.clearRect(0, 0, w, h);
+    const rgb = orbState === "listening" ? "229,115,115" : "212,175,55";
+    const r = orbState === "listening" ? 114 + Math.sin(t * 5) * 9 : 106 + Math.sin(t * 2) * 3;
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, r + 36);
+    g.addColorStop(0, `rgba(${rgb},0.28)`); g.addColorStop(0.6, `rgba(${rgb},0.08)`); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r + 36, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(${rgb},0.32)`; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, Math.PI * 2); ctx.stroke();
+    for (const p of pts) {
+      const x0 = Math.sin(p.phi) * Math.cos(p.theta + t), y0 = Math.cos(p.phi), z0 = Math.sin(p.phi) * Math.sin(p.theta + t);
+      const y1 = y0 * Math.cos(t * 0.35) - z0 * Math.sin(t * 0.35), z1 = y0 * Math.sin(t * 0.35) + z0 * Math.cos(t * 0.35);
+      const s = 260 / (260 + z1 * r);
+      ctx.fillStyle = `rgba(${rgb},${Math.max(0.18, (z1 + 1.2) / 2.2).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(cx + x0 * r * s, cy + y1 * r * s, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+async function refreshAll() {
+  await Promise.all([loadCockpit(), loadUsage(), loadHeute(), loadKnoepfe(), loadChat(), loadPlaene(), loadAktivitaet()]);
+}
+refreshAll();
+setInterval(() => { loadCockpit(); loadChat(); loadPlaene(); loadAktivitaet(); }, 20000);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.bak
+*.bak-*
+*.log
+.env
+.env.*
+homeserver/data/
+homeserver/config/
+.DS_Store
+Thumbs.db

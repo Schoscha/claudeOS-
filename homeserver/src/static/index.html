@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude OS · Central — Editorial Gold Kommandozentrale</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-deepest: #0e1217;
+    --background: #12161c;
+    --surface-low: #141920;
+    --surface: #1a2028;
+    --surface-high: #222933;
+
+    --on-surface: #f4efe6;
+    --on-surface-muted: #b8b2a6;
+    --cream-gradient: linear-gradient(145deg, #f3ead8 0%, #efe2c8 100%);
+    --ink: #181c22;
+    --ink-muted: #545a64;
+
+    --gold: #d4af37;
+    --gold-soft: #e6c978;
+    --gold-brushed: #b5892d;
+    --gold-btn: linear-gradient(135deg, rgba(212, 175, 55, 0.18) 0%, rgba(181, 137, 45, 0.10) 100%);
+    --gold-solid: linear-gradient(135deg, #e6c978 0%, #d4af37 55%, #b5892d 100%);
+
+    --positive: #9fd3b4;
+    --warning: #e6c978;
+    --error: #e57373;
+
+    --border-subtle: rgba(212, 175, 55, 0.18);
+    --border-card: rgba(212, 175, 55, 0.28);
+    --border-active: rgba(212, 175, 55, 0.52);
+    --border-cream: rgba(181, 137, 45, 0.42);
+    --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --catchlight: inset 0 1px 0 rgba(243, 234, 216, 0.06);
+
+    --font-headline: 'EB Garamond', Georgia, serif;
+    --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-label: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: radial-gradient(circle at 88% 6%, rgba(212, 175, 55, 0.09), transparent 44%),
+                linear-gradient(180deg, #141920 0%, #12161c 55%, #0e1217 100%);
+    color: var(--on-surface);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  a { color: var(--gold-soft); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  button {
+    font-family: var(--font-body); font-size: 13.5px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--border-card);
+    background: var(--gold-btn); color: var(--on-surface);
+    border-radius: 14px; padding: 8px 14px; transition: all 0.18s ease;
+  }
+  button:hover { border-color: var(--border-active); background: rgba(212, 175, 55, 0.24); }
+  button.primary { background: var(--gold-solid); color: var(--ink); border-color: var(--gold-soft); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.06); }
+  button.subtle { background: rgba(243, 234, 216, 0.04); border-color: var(--border-subtle); color: var(--on-surface-muted); }
+  button.subtle:hover { color: var(--on-surface); border-color: var(--border-card); }
+  button.danger { background: rgba(229, 115, 115, 0.14); border-color: rgba(229, 115, 115, 0.45); color: var(--error); }
+  button.mini { padding: 5px 10px; font-size: 12px; border-radius: 10px; }
+
+  input, textarea, select {
+    background: var(--bg-deepest); color: var(--on-surface);
+    border: 1px solid var(--border-subtle); border-radius: 12px;
+    padding: 9px 12px; font-family: var(--font-body); font-size: 13.5px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--gold); }
+
+  /* TOPBAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    padding: 14px 28px; background: rgba(20, 25, 32, 0.94);
+    border-bottom: 1px solid var(--border-subtle); backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-emblem { width: 12px; height: 12px; border-radius: 50%; background: var(--gold-solid); box-shadow: 0 0 14px rgba(212, 175, 55, 0.55); }
+  .brand-title { font-family: var(--font-headline); font-size: 22px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.1; }
+  .brand-sub { font-family: var(--font-label); font-size: 11px; color: var(--on-surface-muted); letter-spacing: 0.06em; }
+
+  .mode-switch {
+    display: inline-flex; background: var(--bg-deepest); border: 1px solid var(--border-card);
+    border-radius: 999px; padding: 3px; gap: 4px;
+  }
+  .mode-btn { border: none; border-radius: 999px; padding: 6px 15px; background: transparent; color: var(--on-surface-muted); font-size: 13px; }
+  .mode-btn:hover { color: var(--on-surface); background: rgba(212, 175, 55, 0.10); }
+  .mode-btn.active { background: var(--gold-solid); color: var(--ink); font-weight: 600; }
+
+  .top-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .status-pill {
+    font-family: var(--font-label); font-size: 11.5px; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--border-subtle); color: var(--on-surface-muted);
+  }
+  .status-pill.ok { color: var(--positive); border-color: rgba(159, 211, 180, 0.38); background: rgba(159, 211, 180, 0.10); }
+  .status-pill.warn { color: var(--warning); border-color: rgba(230, 201, 120, 0.40); background: rgba(230, 201, 120, 0.10); }
+  .status-pill.err { color: var(--error); border-color: rgba(229, 115, 115, 0.38); background: rgba(229, 115, 115, 0.10); }
+
+  /* LAYOUT (EXACT VPS EDITORIAL GOLD 2-COLUMN) */
+  .page {
+    max-width: 1360px; margin: 0 auto; padding: 24px 24px 72px;
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px;
+  }
+  @media (max-width: 980px) { .page { grid-template-columns: 1fr; padding: 16px 14px 72px; } .topbar { padding: 12px 16px; } }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border-card); border-radius: 16px;
+    padding: 20px 22px; box-shadow: var(--shadow-card), var(--catchlight);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .card.cream { background: var(--cream-gradient); color: var(--ink); border-color: var(--border-cream); }
+  .card.cream .kicker { color: var(--gold-brushed); }
+  .card.cream .muted { color: var(--ink-muted); }
+  .card.cream input { background: rgba(24, 28, 34, 0.08); color: var(--ink); border-color: rgba(181, 137, 45, 0.38); }
+  .card.cream input::placeholder { color: var(--ink-muted); }
+
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .kicker { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-soft); }
+  h2 { margin: 2px 0 0; font-family: var(--font-headline); font-size: 24px; font-weight: 600; line-height: 1.2; }
+  .muted { color: var(--on-surface-muted); font-size: 13.5px; }
+
+  /* ZENTRALE STEUERUNG: LIVE RING (TAUSCHT KUGEL) */
+  .voice-hero {
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 22px 22px;
+    background: radial-gradient(circle at 50% 34%, rgba(212, 175, 55, 0.14), rgba(26, 32, 40, 0.96) 72%);
+  }
+  .ring-wrap {
+    width: 100%; height: 420px; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--border-card); background: var(--bg-deepest);
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55);
+  }
+  .ring-frame { width: 100%; height: 100%; border: 0; display: block; background: var(--bg-deepest); }
+  .voice-status { font-family: var(--font-headline); font-size: 22px; margin-top: 2px; color: var(--on-surface); }
+  .voice-controls { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; align-items: center; margin-top: 4px; }
+  .voice-controls select { padding: 7px 10px; font-size: 12.5px; border-radius: 12px; }
+
+  /* SPLIT LANDING PAGE BUTTON (EDITORIAL GOLD) */
+  .split-action {
+    grid-column: 1 / -1;
+    border: 1px solid var(--border-active);
+    background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(20, 25, 32, 0.92));
+    border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .split-head {
+    text-align: center; font-family: var(--font-label); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-soft);
+    padding: 7px 10px; border-bottom: 1px solid var(--border-subtle);
+    background: rgba(212, 175, 55, 0.08);
+  }
+  .split-halves { display: grid; grid-template-columns: 1fr 1px 1fr; }
+  .split-divider { background: var(--border-card); }
+  .split-btn {
+    border: none; border-radius: 0; background: transparent; color: var(--on-surface);
+    padding: 13px 12px; display: flex; align-items: center; justify-content: center; gap: 9px;
+    font-size: 13.5px; font-weight: 500;
+  }
+  .split-btn:hover { background: rgba(212, 175, 55, 0.18); }
+  .split-btn svg { width: 18px; height: 18px; stroke: var(--gold-soft); fill: none; stroke-width: 1.8; flex-shrink: 0; }
+
+  /* WIZARD BOX */
+  .wizard-box {
+    display: none; padding: 14px 16px; border-radius: 14px;
+    background: rgba(212, 175, 55, 0.08); border: 1px solid var(--border-active);
+    flex-direction: column; gap: 10px;
+  }
+  .wizard-box.open { display: flex; }
+  .wiz-summary {
+    font-size: 12.5px; color: var(--on-surface); background: var(--bg-deepest);
+    border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px;
+    max-height: 130px; overflow-y: auto; white-space: pre-wrap;
+  }
+
+  /* ACTIONS GRID */
+  .actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .action-tile {
+    background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 14px;
+    padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .action-tile:hover { border-color: var(--border-active); }
+  .action-title { font-weight: 600; font-size: 14px; }
+  .action-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* LISTS & DIRECTIVES */
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .row-item { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 11px 13px; }
+  .card.cream .row-item { background: rgba(24, 28, 34, 0.06); border-color: rgba(181, 137, 45, 0.28); }
+  .row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .row-title { font-weight: 600; font-size: 14px; }
+  .dir-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .dir-box {
+    width: 16px; height: 16px; border-radius: 5px; flex-shrink: 0; margin-top: 2px;
+    border: 1.5px solid var(--gold-brushed); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--ink);
+  }
+  .dir-row.done .dir-box { background: var(--gold-solid); border-color: var(--gold-brushed); }
+  .dir-row.done .dir-txt { text-decoration: line-through; opacity: 0.6; }
+
+  .badge {
+    font-family: var(--font-label); font-size: 10.5px; padding: 3px 9px; border-radius: 999px;
+    background: rgba(212, 175, 55, 0.16); color: var(--gold-soft); white-space: nowrap;
+  }
+  .badge.ok { background: rgba(159, 211, 180, 0.16); color: var(--positive); }
+
+  /* SERVER VITALS (EDITORIAL GOLD) */
+  .srv-list { display: flex; flex-direction: column; gap: 11px; }
+  .srv-box { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px; }
+  .srv-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-label); font-size: 11px; }
+  .srv-name { font-weight: 600; color: var(--on-surface); display: flex; align-items: center; gap: 7px; }
+  .srv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgba(212, 175, 55, 0.55); }
+  .srv-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .srv-bars.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .srv-stat { background: rgba(14, 18, 23, 0.65); border: 1px solid rgba(212, 175, 55, 0.14); border-radius: 9px; padding: 6px 8px; }
+  .srv-stat-lbl { font-family: var(--font-label); font-size: 9.5px; color: var(--on-surface-muted); display: flex; justify-content: space-between; }
+  .srv-stat-val { font-family: var(--font-headline); font-size: 20px; font-weight: 600; color: var(--gold-soft); line-height: 1.15; }
+  .srv-bar-track { height: 4px; background: rgba(243, 234, 216, 0.08); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+  .srv-bar-track i { display: block; height: 100%; background: var(--gold-solid); border-radius: 99px; }
+  .srv-spark { width: 100%; height: 20px; display: block; }
+
+  /* CHAT */
+  .chat-log { max-height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+  .msg { padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .msg.sascha { align-self: flex-end; max-width: 88%; background: rgba(212, 175, 55, 0.16); border: 1px solid var(--border-active); }
+  .msg.jarvis { align-self: flex-start; max-width: 92%; background: var(--surface-low); border: 1px solid var(--border-subtle); }
+  .msg-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-label); font-size: 10.5px; color: var(--gold-soft); margin-bottom: 3px; }
+  .chat-form { display: flex; gap: 8px; }
+  .chat-form input { flex: 1; min-width: 0; }
+
+  /* PERSISTENT TERMINAL DRAWER */
+  .term-drawer {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: var(--bg-deepest); border-top: 1px solid var(--border-active);
+    display: none; flex-direction: column; height: 340px;
+  }
+  .term-drawer.open { display: flex; }
+  .term-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px; background: var(--surface-low); border-bottom: 1px solid var(--border-subtle); }
+  .term-drawer iframe { flex: 1; width: 100%; border: none; background: #000; }
+
+  /* MODALS */
+  .modal-bg { position: fixed; inset: 0; background: rgba(10, 13, 18, 0.80); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border-active); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .modal.wide { max-width: 96vw; width: 96vw; height: 90vh; padding: 14px; }
+  .modal label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--on-surface-muted); }
+
+  .toast { position: fixed; bottom: 20px; right: 20px; z-index: 60; background: var(--surface-high); border: 1px solid var(--gold); padding: 11px 16px; border-radius: 14px; display: none; align-items: center; gap: 12px; }
+  .toast.show { display: flex; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-emblem"></span>
+    <div>
+      <div class="brand-title">Claude OS · Central</div>
+      <div class="brand-sub">Editorial Gold Kommandozentrale · VPS · Homeserver · Annkon</div>
+    </div>
+  </div>
+
+  <div class="mode-switch" title="Agent umschalten">
+    <button class="mode-btn active" id="mClaude" onclick="setMode('claude')">Claude</button>
+    <button class="mode-btn" id="mCodex" onclick="setMode('codex')">Codex</button>
+    <button class="mode-btn" id="mAntigravity" onclick="setMode('antigravity')">Antigravity</button>
+  </div>
+
+  <div class="top-right">
+    <span class="status-pill ok" id="pillVoice">● Voice OK</span>
+    <span class="status-pill" id="pillAmpel">Dienste —</span>
+    <button class="subtle" onclick="openFccAdmin()">⚙ FCC Admin</button>
+    <button class="subtle" onclick="loadAll()">Aktualisieren</button>
+    <a href="https://central.sascha-kruss.de/main/" target="_blank" style="font-size:13px;padding:7px 12px;border:1px solid var(--border-subtle);border-radius:12px;">↗ Central Station</a>
+  </div>
+</header>
+
+<main class="page">
+  <!-- LINKS: LIVE RING (ZENTRALE), CHAT & SCHNELL-AKTIONEN -->
+  <div class="stack">
+    <section class="card voice-hero">
+      <div class="kicker">Zentrale Steuerung · Live Ring</div>
+      <div class="ring-wrap">
+        <iframe class="ring-frame" src="/live-ring/ring.html" allow="microphone; autoplay" title="Editorial Gold Live Ring"></iframe>
+      </div>
+      <div class="voice-status" id="orbLabel">Bereit für deine Eingabe</div>
+      <div class="muted" id="orbSub" style="max-width:520px;">Sprich direkt mit dem Live-Ring oder nutze die lokale 0€-Spracheingabe (Whisper + Piper).</div>
+      <div class="voice-controls">
+        <button class="primary" id="btnLive" onclick="toggleLiveCall()">🎙 Lokal Live (0€)</button>
+        <button id="btnPtt" onclick="togglePtt()">Push-to-Talk</button>
+        <select id="voiceSel" title="Lokale Piper-Stimme">
+          <option value="de_DE-thorsten-high">Thorsten (DE)</option>
+          <option value="de_DE-kerstin-low">Kerstin (DE)</option>
+          <option value="de_DE-ramona-low">Ramona (DE)</option>
+        </select>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--on-surface-muted);cursor:pointer;">
+          <input type="checkbox" id="chkTts" checked> Ton
+        </label>
+        <button class="subtle" onclick="openTerminal()">⌘ Terminal</button>
+        <a href="/live-ring/ring.html" target="_blank" style="font-size:12.5px;padding:7px 11px;border:1px solid var(--border-subtle);border-radius:12px;">↗ Ring Solo</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Direkter Austausch</div>
+          <h2>Central-Chat</h2>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge" id="chatStatus">bereit</span>
+          <button class="subtle mini" onclick="resetChat()">Neu starten</button>
+        </div>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" onsubmit="sendChat(event)">
+        <input id="chatInput" placeholder="Frage stellen oder Auftrag geben…" autocomplete="off">
+        <button type="submit" class="primary">Senden</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Zentrale Knöpfe</div>
+          <h2>Schnell-Aktionen (<span id="knoepfeModeLabel">Claude</span>)</h2>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="primary mini" onclick="openActionModal()">+ Neuer Knopf</button>
+        </div>
+      </div>
+
+      <!-- LANDING PAGE WIZARD -->
+      <div class="wizard-box" id="wizardBox">
+        <div class="card-head">
+          <div>
+            <div class="kicker" id="wizKicker">Landing-Page Assistent</div>
+            <div style="font-weight:600;font-size:15px;" id="wizQuestion">—</div>
+          </div>
+          <button class="subtle mini" onclick="cancelWizard()">✕ Abbrechen</button>
+        </div>
+        <div class="wiz-summary" id="wizSummary" style="display:none;"></div>
+        <div id="wizInputRow" style="display:flex;gap:8px;">
+          <input id="wizInput" placeholder="Antwort eingeben…" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitWizardStep();}">
+          <button class="primary mini" onclick="submitWizardStep()">Weiter</button>
+        </div>
+        <div id="wizConfirmRow" style="display:none;gap:8px;justify-content:flex-end;">
+          <button class="subtle mini" onclick="cancelWizard()">Abbrechen</button>
+          <button class="primary mini" onclick="confirmLandingPage()">✓ Jetzt bauen lassen (VPS)</button>
+        </div>
+      </div>
+
+      <div class="actions-grid" id="actionsGrid">
+        <!-- GETEILTER LANDING-PAGE-BUTTON -->
+        <div class="split-action">
+          <div class="split-head">Landing-Page</div>
+          <div class="split-halves">
+            <button class="split-btn" onclick="startLandingWizard('text')" title="Landing-Page per Eingabefeld">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+              <span>Eingabefeld</span>
+            </button>
+            <div class="split-divider"></div>
+            <button class="split-btn" onclick="startLandingWizard('voice')" title="Landing-Page per Stimme (Frage-Antwort)">
+              <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/><path d="M17 8.5a3.5 3.5 0 0 1 0 5"/><path d="M19.5 6a7 7 0 0 1 0 10"/></svg>
+              <span>Per Stimme</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- RECHTS: TAGESFOKUS (CREAM), SERVER-ZUSTAND, PLÄNE & AKTIVITÄT -->
+  <div class="stack">
+    <section class="card cream">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Tagesfokus</div>
+          <h2>Was heute wichtig ist</h2>
+        </div>
+        <span class="muted" id="heuteCount">0 Punkte</span>
+      </div>
+      <div class="list" id="dirList"></div>
+      <form style="display:flex;gap:8px;" onsubmit="addDirective(event)">
+        <input id="dirInp" placeholder="+ Neue Direktive für heute…" style="flex:1;padding:7px 11px;font-size:13px;">
+        <button type="submit" class="primary mini">+</button>
+      </form>
+      <div class="list" id="heuteList"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Server-Zustand · Verbund</div>
+          <h2>Rechner &amp; Auslastung</h2>
+        </div>
+        <span class="badge" id="vitalsSummary">live</span>
+      </div>
+      <div class="srv-list">
+        <div class="srv-box">
+          <div class="srv-top">
+            <span class="srv-name"><i class="srv-dot"></i>VPS SASCHA-KRUSS</span>
+            <span class="muted" id="vpsSub">6 Kerne</span>
+          </div>
+          <div class="srv-bars">
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span><span id="vpsLoad">—</span></div><div class="srv-stat-val" id="vpsCpu">—%</div><div class="srv-bar-track"><i id="vpsCpuB" style="width:0%"></i></div></div>
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span><span>16G</span></div><div class="srv-stat-val" id="vpsRam">—%</div><div class="srv-bar-track"><i id="vpsRamB" style="width:0%"></i></div></div>
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span><span>SSD</span></div><div class="srv-stat-val" id="vpsDisk">—%</div><div class="srv-bar-track"><i id="vpsDiskB" style="width:0%"></i></div></div>
+          </div>
+          <svg class="srv-spark" id="sparkVps" viewBox="0 0 260 20" preserveAspectRatio="none"></svg>
+        </div>
+
+        <div class="srv-box">
+          <div class="srv-top">
+            <span class="srv-name"><i class="srv-dot"></i>HOMESERVER</span>
+            <span class="muted" id="homeSub">4 Kerne</span>
+          </div>
+          <div class="srv-bars">
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span><span id="homeLoad">—</span></div><div class="srv-stat-val" id="homeCpu">—%</div><div class="srv-bar-track"><i id="homeCpuB" style="width:0%"></i></div></div>
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span><span>15G</span></div><div class="srv-stat-val" id="homeRam">—%</div><div class="srv-bar-track"><i id="homeRamB" style="width:0%"></i></div></div>
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span><span>687G</span></div><div class="srv-stat-val" id="homeDisk">—%</div><div class="srv-bar-track"><i id="homeDiskB" style="width:0%"></i></div></div>
+          </div>
+          <svg class="srv-spark" id="sparkHome" viewBox="0 0 260 20" preserveAspectRatio="none"></svg>
+        </div>
+
+        <div class="srv-box">
+          <div class="srv-top">
+            <span class="srv-name"><i class="srv-dot"></i>ANNKON GPU</span>
+            <span class="muted" id="annSub">2× RTX</span>
+          </div>
+          <div class="srv-bars cols-4">
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span></div><div class="srv-stat-val" id="annCpu">—%</div><div class="srv-bar-track"><i id="annCpuB" style="width:0%"></i></div></div>
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>GPU</span><span id="annGpuTemp">—</span></div><div class="srv-stat-val" id="annGpu">—%</div><div class="srv-bar-track"><i id="annGpuB" style="width:0%"></i></div></div>
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span></div><div class="srv-stat-val" id="annRam">—%</div><div class="srv-bar-track"><i id="annRamB" style="width:0%"></i></div></div>
+            <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span></div><div class="srv-stat-val" id="annDisk">—%</div><div class="srv-bar-track"><i id="annDiskB" style="width:0%"></i></div></div>
+          </div>
+          <div class="muted" id="annGpuDetail" style="font-size:11.5px;"></div>
+          <svg class="srv-spark" id="sparkAnnkon" viewBox="0 0 260 20" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Projektfortschritt</div>
+          <h2>Aktive Auftrags-Pläne</h2>
+        </div>
+        <span class="badge" id="planCount">0</span>
+      </div>
+      <div class="list" id="planList"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Letzte Ereignisse</div>
+          <h2>Was zuletzt passiert ist</h2>
+        </div>
+        <span class="badge" id="aktCount">0</span>
+      </div>
+      <div class="list" id="aktList"></div>
+    </section>
+  </div>
+</main>
+
+<!-- PERSISTENT TERMINAL DRAWER -->
+<div class="term-drawer" id="termDrawer">
+  <div class="term-bar">
+    <div style="display:flex;gap:10px;align-items:center;">
+      <span class="kicker">Laufendes Terminal (tmux · bleibt aktiv)</span>
+      <a href="/terminal/t/" target="_blank" style="font-size:12px;">↗ Vollbild</a>
+    </div>
+    <button class="subtle mini" onclick="closeTerminal()">Ausblenden</button>
+  </div>
+  <iframe id="termFrame" src="about:blank"></iframe>
+</div>
+
+<!-- NEUER KNOPF MODAL -->
+<div class="modal-bg" id="actionModal">
+  <div class="modal">
+    <div>
+      <div class="kicker">Schnell-Aktion</div>
+      <h2 style="font-size:22px;">Neuer Knopf</h2>
+    </div>
+    <label>Titel<input id="actTitle" maxlength="60" placeholder="z. B. Morgen-Briefing"></label>
+    <label>Auftrag / Prompt<textarea id="actPrompt" rows="4" placeholder="Was soll der Agent tun?"></textarea></label>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="subtle" onclick="closeActionModal()">Abbrechen</button>
+      <button class="primary" onclick="saveAction()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- FCC ADMIN MODAL -->
+<div class="modal-bg" id="fccModal">
+  <div class="modal wide">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px;">
+      <div>
+        <span class="kicker">FCC Admin · Modelle &amp; Provider</span>
+        <span class="muted" style="margin-left:10px;font-size:12px;">Claude · Codex · Antigravity getrennt konfigurierbar</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a href="/admin" target="_blank" style="font-size:12.5px;">↗ Neuer Tab</a>
+        <button class="subtle mini" onclick="closeFccAdmin()">Schließen</button>
+      </div>
+    </div>
+    <iframe id="fccFrame" src="about:blank" style="flex:1;width:100%;border:1px solid var(--border-subtle);border-radius:12px;background:#0e1217;"></iframe>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastText"></span></div>
+
+<script>
+let currentMode = localStorage.getItem("claude_os_mode") || "claude";
+let actionsCache = [];
+let chatBusy = false;
+let currentAudio = null;
+let liveActive = false;
+let pttRecording = false;
+let mediaRec = null;
+let recChunks = [];
+let liveStream = null;
+let audioCtx = null;
+let analyser = null;
+let vadTimer = null;
+let speechActive = false;
+let silenceSince = 0;
+
+// Landingpage Wizard state (matches server.py /api/landingpage/start)
+const LP_STEPS = [
+  { key: "name", q: "Für welches Unternehmen oder Projekt soll die Landing-Page sein?" },
+  { key: "zweck", q: "Was ist das Hauptziel der Seite (z. B. Termin buchen, Anfrage, Produktverkauf)?" },
+  { key: "ziel", q: "Wer ist die Zielgruppe?" },
+  { key: "angebot", q: "Was ist das konkrete Hauptangebot?" },
+  { key: "marke", q: "Welcher Stil oder welche Wunschfarben passen (oder 'Agent schlägt vor')?" }
+];
+let wizMode = null;
+let wizIdx = 0;
+let wizAnswers = {};
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function showToast(msg) {
+  document.getElementById("toastText").textContent = msg;
+  const t = document.getElementById("toast");
+  t.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.classList.remove("show"), 4500);
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  localStorage.setItem("claude_os_mode", mode);
+  document.getElementById("mClaude").classList.toggle("active", mode === "claude");
+  document.getElementById("mCodex").classList.toggle("active", mode === "codex");
+  document.getElementById("mAntigravity").classList.toggle("active", mode === "antigravity");
+  const label = mode === "codex" ? "Codex" : mode === "antigravity" ? "Antigravity" : "Claude";
+  document.getElementById("knoepfeModeLabel").textContent = label;
+}
+
+async function apiGet(p) {
+  const r = await fetch(p);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function apiPost(p, body) {
+  const r = await fetch(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+// SPARKLINES (EDITORIAL GOLD)
+function drawSpark(id, arr) {
+  const svg = document.getElementById(id);
+  if (!svg || !arr || arr.length < 2) return;
+  const w = 260, h = 20, max = 100;
+  const pts = arr.map((v, i) => {
+    const x = (i / (arr.length - 1)) * w;
+    const y = h - Math.max(2, Math.min(h - 2, (Number(v) || 0) / max * (h - 4) + 2));
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const last = pts[pts.length - 1].split(",");
+  svg.innerHTML = `<polyline fill="none" stroke="#d4af37" stroke-width="1.5" stroke-opacity="0.85" points="${pts.join(" ")}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="#e6c978"/>`;
+}
+
+function setBar(valId, barId, pct) {
+  const n = (pct == null || isNaN(pct)) ? null : Math.round(Number(pct));
+  document.getElementById(valId).textContent = n == null ? "—%" : n + "%";
+  document.getElementById(barId).style.width = n == null ? "0%" : Math.max(0, Math.min(100, n)) + "%";
+}
+
+function renderDirectives(items) {
+  const openCount = (items || []).filter(x => !x.done).length;
+  document.getElementById("dirList").innerHTML = (items || []).map(it => `
+    <div class="row-item dir-row ${it.done ? "done" : ""}" onclick="toggleDirective('${esc(it.id)}')">
+      <span class="dir-box">${it.done ? "✓" : ""}</span>
+      <span class="dir-txt" style="flex:1;font-size:13.5px;font-weight:500;">${esc(it.text)}</span>
+    </div>
+  `).join("") || `<div class="muted">Noch keine Direktiven angelegt.</div>`;
+  return openCount;
+}
+
+function renderChatHistory(list) {
+  const log = document.getElementById("chatLog");
+  log.innerHTML = "";
+  if (!list || !list.length) {
+    log.innerHTML = `<div class="muted">Noch keine Nachrichten — sprich oder tippe los.</div>`;
+    return;
+  }
+  for (const m of list) {
+    appendMsg(m.rolle === "sascha" ? "sascha" : "jarvis", m.text || "", m.tier ? ("JEV · T" + m.tier) : "Claude OS", m.zeit);
+  }
+}
+
+async function loadDashboard() {
+  try {
+    const d = await apiGet("/api/dashboard");
+    const v = d.vitals || {};
+    const vault = d.vault || {};
+    const amp = vault.ampeln || {};
+    const gr = amp.gruen || 0, ge = amp.gelb || 0, ro = amp.rot || 0;
+
+    const pv = document.getElementById("pillVoice");
+    pv.textContent = (v.whisper_ok && v.piper_ok) ? "● Voice OK" : "○ Voice aus";
+    pv.className = "status-pill " + ((v.whisper_ok && v.piper_ok) ? "ok" : "warn");
+
+    const pill = document.getElementById("pillAmpel");
+    pill.textContent = `Dienste: ${gr} OK · ${ro} Fehler`;
+    pill.className = "status-pill " + (ro > 0 ? "warn" : "ok");
+    const total = gr + ge + ro;
+    document.getElementById("vitalsSummary").textContent = total ? `${Math.round(gr / total * 100)}% grün` : "live";
+
+    const byId = {};
+    for (const r of (vault.rechner || [])) byId[r.id] = r;
+
+    // VPS
+    if (byId.vps) {
+      setBar("vpsCpu", "vpsCpuB", byId.vps.cpu_prozent);
+      setBar("vpsRam", "vpsRamB", byId.vps.ram_prozent);
+      setBar("vpsDisk", "vpsDiskB", byId.vps.platte_prozent);
+      if (byId.vps.last != null) document.getElementById("vpsLoad").textContent = String(byId.vps.last);
+      if (byId.vps.kerne) document.getElementById("vpsSub").textContent = byId.vps.kerne + " Kerne";
+    }
+    // Homeserver
+    const hs = byId.homeserver || {};
+    setBar("homeCpu", "homeCpuB", hs.cpu_prozent != null ? hs.cpu_prozent : Math.min(100, Math.round((parseFloat(v.last) || 0) * 25)));
+    setBar("homeRam", "homeRamB", v.ram_prozent != null ? v.ram_prozent : hs.ram_prozent);
+    setBar("homeDisk", "homeDiskB", v.platte_prozent != null ? v.platte_prozent : hs.platte_prozent);
+    if (v.last) document.getElementById("homeLoad").textContent = String(v.last);
+    // Annkon
+    if (byId.annkon) {
+      setBar("annCpu", "annCpuB", byId.annkon.cpu_prozent);
+      setBar("annRam", "annRamB", byId.annkon.ram_prozent);
+      setBar("annDisk", "annDiskB", byId.annkon.platte_prozent);
+    }
+    const gpus = vault.gpus || [];
+    if (gpus.length) {
+      const avgUtil = Math.round(gpus.reduce((a, g) => a + (g.util || 0), 0) / gpus.length);
+      const maxTemp = Math.max(...gpus.map(g => g.temp || 0));
+      setBar("annGpu", "annGpuB", avgUtil);
+      document.getElementById("annGpuTemp").textContent = maxTemp + "°C";
+      document.getElementById("annGpuDetail").textContent = gpus.map(g =>
+        `${(g.name || "GPU").replace("NVIDIA GeForce ", "")}: ${g.util}% · VRAM ${(g.vram_used / 1024).toFixed(1)}/${(g.vram_total / 1024).toFixed(0)}G`
+      ).join("  |  ");
+    }
+
+    const hist = d.vitals_history || {};
+    drawSpark("sparkVps", hist.vps);
+    drawSpark("sparkHome", hist.homeserver);
+    drawSpark("sparkAnnkon", hist.annkon);
+
+    // Directives + Morning-Bericht (Cream Card)
+    const openDirs = renderDirectives(d.directives || []);
+    const mPts = (vault.morning && vault.morning.punkte) ? vault.morning.punkte : [];
+    document.getElementById("heuteList").innerHTML = mPts.slice(0, 4).map(p =>
+      `<div class="row-item"><div class="row-title" style="font-size:13px;font-weight:500;">${esc(p)}</div></div>`
+    ).join("");
+    document.getElementById("heuteCount").textContent = `${openDirs + mPts.length} Punkte`;
+
+    // Skills / Aktionen
+    actionsCache = d.skills || [];
+    renderActions();
+
+    // Chat (only on first load or when idle)
+    if (!chatBusy && d.chat) renderChatHistory(d.chat);
+
+    // Pläne
+    const plaene = vault.plaene || [];
+    document.getElementById("planCount").textContent = plaene.length;
+    document.getElementById("planList").innerHTML = plaene.slice(0, 5).map(p => `
+      <div class="row-item">
+        <div class="row-top">
+          <span class="row-title">${esc(p.titel || p.id)}</span>
+          <span class="badge ${p.status === "fertig" ? "ok" : ""}">${esc(p.status || "läuft")}</span>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:2px;">✓ ${p.done || 0} · offen ${p.todo || 0}</div>
+      </div>
+    `).join("") || `<div class="muted">Keine aktiven Pläne.</div>`;
+
+    // Jobs / Letzte Ereignisse
+    const jobs = d.jobs || [];
+    document.getElementById("aktCount").textContent = jobs.length;
+    document.getElementById("aktList").innerHTML = jobs.slice(0, 5).map(j => `
+      <div class="row-item">
+        <div class="row-top">
+          <span class="row-title">${esc(j.titel || j.id)}</span>
+          <span class="badge ${j.status === "fertig" ? "ok" : ""}">${esc(j.status || "läuft")}</span>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:2px;">${esc(j.agent || "")} ${j.zeit ? "· " + esc(j.zeit) : ""}</div>
+      </div>
+    `).join("") || `<div class="muted">Noch keine gestarteten Aufträge.</div>`;
+  } catch (e) {
+    document.getElementById("pillAmpel").textContent = "Verbund —";
+  }
+}
+
+async function addDirective(ev) {
+  ev.preventDefault();
+  const inp = document.getElementById("dirInp");
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  try {
+    const res = await apiPost("/api/directives/save", { text });
+    if (res.directives) renderDirectives(res.directives);
+  } catch { showToast("Direktive konnte nicht gespeichert werden."); }
+}
+
+async function toggleDirective(id) {
+  try {
+    const res = await apiPost("/api/directives/toggle", { id });
+    if (res.directives) renderDirectives(res.directives);
+  } catch {}
+}
+
+function renderActions() {
+  const grid = document.getElementById("actionsGrid");
+  const splitEl = grid.querySelector(".split-action");
+  grid.innerHTML = "";
+  if (splitEl) grid.appendChild(splitEl);
+  for (const a of actionsCache) {
+    const tile = document.createElement("div");
+    tile.className = "action-tile";
+    tile.innerHTML = `
+      <div class="action-title">${esc(a.titel || a.title)}</div>
+      <div class="action-bar">
+        <button class="primary mini" onclick="runAction('${esc(a.id)}')">Starten</button>
+        <button class="subtle mini" onclick="deleteAction('${esc(a.id)}')" title="Löschen">🗑</button>
+      </div>`;
+    grid.appendChild(tile);
+  }
+}
+
+async function runAction(id) {
+  const a = actionsCache.find(x => x.id === id);
+  if (!a) return;
+  try {
+    await apiPost("/api/skills/run", { id, agent: currentMode });
+    showToast(`Gestartet (${currentMode}): ${a.titel}`);
+    setTimeout(loadDashboard, 1500);
+  } catch (e) { showToast("Start fehlgeschlagen: " + e.message); }
+}
+
+function openActionModal() {
+  document.getElementById("actTitle").value = "";
+  document.getElementById("actPrompt").value = "";
+  document.getElementById("actionModal").classList.add("open");
+}
+function closeActionModal() { document.getElementById("actionModal").classList.remove("open"); }
+
+async function saveAction() {
+  const titel = document.getElementById("actTitle").value.trim();
+  const prompt = document.getElementById("actPrompt").value.trim();
+  if (!titel || !prompt) return showToast("Bitte Titel und Auftrag angeben.");
+  try {
+    await apiPost("/api/skills/save", { titel, prompt, agent: currentMode });
+    closeActionModal();
+    showToast("Knopf gespeichert.");
+    loadDashboard();
+  } catch { showToast("Speichern fehlgeschlagen."); }
+}
+
+async function deleteAction(id) {
+  try {
+    await apiPost("/api/skills/delete", { id });
+    showToast("Knopf entfernt.");
+    loadDashboard();
+  } catch {}
+}
+
+// CHAT + JEV
+function appendMsg(role, text, meta, zeit) {
+  const log = document.getElementById("chatLog");
+  if (log.children.length === 1 && log.firstElementChild.classList.contains("muted")) log.innerHTML = "";
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "sascha" ? "sascha" : "jarvis");
+  const hd = document.createElement("div");
+  hd.className = "msg-meta";
+  const who = document.createElement("span");
+  who.textContent = (role === "sascha" ? "Du" : (meta || "Claude OS")) + " · " + (zeit || new Date().toTimeString().slice(0, 5));
+  hd.appendChild(who);
+  if (role !== "sascha") {
+    const spk = document.createElement("button");
+    spk.className = "subtle mini";
+    spk.textContent = "🔊";
+    spk.onclick = () => speakText(text);
+    hd.appendChild(spk);
+  }
+  const body = document.createElement("div");
+  body.textContent = text;
+  div.appendChild(hd);
+  div.appendChild(body);
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function resetChat() {
+  try { await apiPost("/api/chat/reset", {}); } catch {}
+  document.getElementById("chatLog").innerHTML = `<div class="muted">Chat geleert.</div>`;
+  showToast("Chat zurückgesetzt.");
+}
+
+async function sendChat(ev) {
+  if (ev) ev.preventDefault();
+  const inp = document.getElementById("chatInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  await askJev(text, false);
+}
+
+async function askJev(text, fromVoice) {
+  if (chatBusy) return showToast("Bitte kurz warten, Anfrage läuft…");
+  chatBusy = true;
+  appendMsg("sascha", text);
+  document.getElementById("chatStatus").textContent = "denkt…";
+  document.getElementById("orbLabel").textContent = "Antwort wird erstellt…";
+  try {
+    const res = await apiPost("/api/jev", { text, agent: currentMode });
+    const reply = res.antwort || res.reply || res.text || "Keine Antwort erhalten.";
+    const tag = `${currentMode.toUpperCase()}${res.tier ? " · T" + res.tier : ""}`;
+    appendMsg("jarvis", reply, tag);
+    document.getElementById("chatStatus").textContent = "bereit";
+    document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
+    if (document.getElementById("chkTts").checked || fromVoice) {
+      await speakText(reply);
+    }
+  } catch (e) {
+    appendMsg("jarvis", "Fehler bei der Anfrage: " + e.message, "FEHLER");
+    document.getElementById("chatStatus").textContent = "fehler";
+    document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
+  } finally {
+    chatBusy = false;
+  }
+}
+
+// LOCAL PIPER TTS (0€)
+async function speakText(text) {
+  if (!text) return;
+  try {
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    const voice = document.getElementById("voiceSel").value;
+    const r = await fetch("/api/voice/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text.slice(0, 700), voice })
+    });
+    if (!r.ok) return;
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    await new Promise(resolve => {
+      const a = new Audio(url);
+      currentAudio = a;
+      a.onended = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
+      a.onerror = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
+      a.play().catch(() => resolve());
+    });
+  } catch {}
+}
+
+// LOCAL WHISPER STT (0€)
+async function transcribeBlob(blob) {
+  const r = await fetch("/api/voice/stt", { method: "POST", body: blob });
+  if (!r.ok) throw new Error("STT HTTP " + r.status);
+  const d = await r.json();
+  return (d.text || "").trim();
+}
+
+async function togglePtt() {
+  const btn = document.getElementById("btnPtt");
+  if (pttRecording && mediaRec) {
+    mediaRec.stop();
+    pttRecording = false;
+    btn.textContent = "Push-to-Talk";
+    btn.classList.remove("danger");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = [];
+    mediaRec = new MediaRecorder(stream);
+    mediaRec.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+    mediaRec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(recChunks, { type: "audio/webm" });
+      document.getElementById("orbLabel").textContent = "Transkribiere…";
+      try {
+        const txt = await transcribeBlob(blob);
+        if (txt) {
+          if (wizMode) handleWizardAnswer(txt);
+          else await askJev(txt, true);
+        } else {
+          document.getElementById("orbLabel").textContent = "Nichts erkannt";
+        }
+      } catch (e) {
+        showToast("STT Fehler: " + e.message);
+        document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
+      }
+    };
+    mediaRec.start();
+    pttRecording = true;
+    btn.textContent = "⏹ Stoppen";
+    btn.classList.add("danger");
+    document.getElementById("orbLabel").textContent = "Ich höre zu…";
+  } catch (e) {
+    showToast("Mikrofon nicht freigegeben: " + e.message);
+  }
+}
+
+// HANDS-FREE VAD LIVE CALL (0€)
+async function toggleLiveCall() {
+  if (liveActive) return stopLiveCall();
+  try {
+    liveStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(liveStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+    liveActive = true;
+    speechActive = false;
+    document.getElementById("btnLive").textContent = "⏹ Live beenden";
+    document.getElementById("btnLive").classList.add("danger");
+    document.getElementById("orbLabel").textContent = "Live aktiv — sprich einfach los";
+    const buf = new Uint8Array(analyser.fftSize);
+    vadTimer = setInterval(() => {
+      if (!liveActive || chatBusy || currentAudio) return;
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / buf.length);
+      if (rms > 0.025) {
+        silenceSince = 0;
+        if (!speechActive) {
+          speechActive = true;
+          recChunks = [];
+          mediaRec = new MediaRecorder(liveStream);
+          mediaRec.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+          mediaRec.onstop = async () => {
+            const blob = new Blob(recChunks, { type: "audio/webm" });
+            if (blob.size < 2500) return;
+            document.getElementById("orbLabel").textContent = "Verstehe…";
+            try {
+              const txt = await transcribeBlob(blob);
+              if (txt) {
+                if (wizMode) await handleWizardAnswer(txt);
+                else await askJev(txt, true);
+              }
+            } catch {}
+            if (liveActive) document.getElementById("orbLabel").textContent = "Live aktiv — ich höre zu…";
+          };
+          mediaRec.start();
+          document.getElementById("orbLabel").textContent = "Ich höre zu…";
+        }
+      } else if (speechActive) {
+        if (!silenceSince) silenceSince = Date.now();
+        if (Date.now() - silenceSince > 1100) {
+          speechActive = false;
+          silenceSince = 0;
+          if (mediaRec && mediaRec.state === "recording") mediaRec.stop();
+        }
+      }
+    }, 120);
+  } catch (e) {
+    showToast("Mikrofon-Fehler: " + e.message);
+  }
+}
+
+function stopLiveCall() {
+  liveActive = false;
+  clearInterval(vadTimer);
+  if (mediaRec && mediaRec.state === "recording") { try { mediaRec.stop(); } catch {} }
+  if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
+  if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
+  document.getElementById("btnLive").textContent = "🎙 Lokal Live (0€)";
+  document.getElementById("btnLive").classList.remove("danger");
+  document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
+}
+
+// LANDING PAGE WIZARD (TEXT & VOICE)
+async function startLandingWizard(mode) {
+  wizMode = mode;
+  wizIdx = 0;
+  wizAnswers = {};
+  document.getElementById("wizardBox").classList.add("open");
+  document.getElementById("wizSummary").style.display = "none";
+  document.getElementById("wizInputRow").style.display = "flex";
+  document.getElementById("wizConfirmRow").style.display = "none";
+  await showWizardStep();
+  if (mode === "voice" && !liveActive) await toggleLiveCall();
+}
+
+async function showWizardStep() {
+  const step = LP_STEPS[wizIdx];
+  document.getElementById("wizKicker").textContent = `Landing-Page (${wizMode === "voice" ? "Stimme" : "Eingabefeld"}) · Frage ${wizIdx + 1}/${LP_STEPS.length}`;
+  document.getElementById("wizQuestion").textContent = step.q;
+  document.getElementById("wizInput").value = "";
+  document.getElementById("wizInput").focus();
+  if (wizMode === "voice") await speakText(step.q);
+}
+
+function submitWizardStep() {
+  const val = document.getElementById("wizInput").value.trim();
+  if (!val) return;
+  handleWizardAnswer(val);
+}
+
+async function handleWizardAnswer(val) {
+  const step = LP_STEPS[wizIdx];
+  wizAnswers[step.key] = val;
+  wizIdx++;
+  if (wizIdx < LP_STEPS.length) {
+    await showWizardStep();
+  } else {
+    const sum = LP_STEPS.map(s => `${s.key.toUpperCase()}: ${wizAnswers[s.key] || "—"}`).join("\n");
+    document.getElementById("wizKicker").textContent = "Landing-Page · Zusammenfassung";
+    document.getElementById("wizQuestion").textContent = "Alles erfasst — soll ich den Auftrag jetzt auf dem VPS starten?";
+    const el = document.getElementById("wizSummary");
+    el.textContent = sum;
+    el.style.display = "block";
+    document.getElementById("wizInputRow").style.display = "none";
+    document.getElementById("wizConfirmRow").style.display = "flex";
+    if (wizMode === "voice") await speakText("Alles erfasst. Klick auf Jetzt bauen lassen, um den Auftrag zu starten.");
+  }
+}
+
+async function confirmLandingPage() {
+  try {
+    const res = await apiPost("/api/landingpage/start", wizAnswers);
+    showToast("Landing-Page Auftrag gestartet" + (res.job_id ? " (#" + res.job_id + ")" : "."));
+    cancelWizard();
+  } catch (e) {
+    showToast("Start fehlgeschlagen: " + e.message);
+  }
+}
+
+function cancelWizard() {
+  wizMode = null;
+  document.getElementById("wizardBox").classList.remove("open");
+  if (liveActive) stopLiveCall();
+}
+
+// TERMINAL & FCC ADMIN
+function openTerminal() {
+  const f = document.getElementById("termFrame");
+  if (f.src === "about:blank") f.src = "/terminal/t/";
+  document.getElementById("termDrawer").classList.add("open");
+}
+function closeTerminal() { document.getElementById("termDrawer").classList.remove("open"); }
+
+function openFccAdmin() {
+  const f = document.getElementById("fccFrame");
+  if (f.src === "about:blank") f.src = "/admin";
+  document.getElementById("fccModal").classList.add("open");
+}
+function closeFccAdmin() { document.getElementById("fccModal").classList.remove("open"); }
+
+async function loadAll() {
+  await loadDashboard();
+}
+
+setMode(currentMode);
+loadAll();
+setInterval(loadDashboard, 15000);
+</script>
+</body>
+</html>
