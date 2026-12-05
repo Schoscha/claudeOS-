@@ -7,6 +7,7 @@
 - Dual-Backend: Claude Code (claude -p) <-> Codex (codex exec)
 - Live-Lesen aus /home/sascha/Second-Brain
 """
+import asyncio
 import io
 import json
 import os
@@ -21,7 +22,15 @@ import wave
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
+
+from projects_store import (
+    MOOD_PROSODY,
+    PARTNER_VOICES,
+    PARTNERS,
+    ProjectStore,
+    parse_agent_reply,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -75,6 +84,41 @@ LOCK = threading.Lock()
 VPS_LOCK = threading.Lock()
 SKILLS_LOCK = threading.Lock()
 MAX_BODY_BYTES = 25 * 1024 * 1024
+PROJECTS = ProjectStore(DATA_DIR / "projekte", LOCK)
+
+
+def synthesize_speech(text: str, partner: str = "claude", voice: str = "", mood: str = "bereit") -> tuple[bytes, str]:
+    """Menschliche deutsche Neural-Stimme (Edge-TTS mit Stimmungs-Prosodie) + Offline-Fallback auf lokales Piper."""
+    clean = re.sub(r"\s+", " ", (text or "").strip())[:900]
+    if not clean:
+        clean = "Bereit."
+    p_info = PARTNER_VOICES.get(partner if partner in PARTNER_VOICES else "claude", PARTNER_VOICES["claude"])
+    chosen = (voice or "").strip() or p_info["primary"]
+
+    # Wenn ausdrücklich eine lokale Piper-Stimme gewählt wurde (de_DE-...)
+    if chosen.startswith("de_DE-"):
+        return wyoming_tts(clean, chosen), "audio/wav"
+
+    rate, pitch = MOOD_PROSODY.get(mood, ("+1%", "+0Hz"))
+    try:
+        import edge_tts
+
+        async def _run() -> bytes:
+            comm = edge_tts.Communicate(clean, chosen, rate=rate, pitch=pitch)
+            buf = bytearray()
+            async for msg in comm.stream():
+                if msg.get("type") == "audio":
+                    buf.extend(msg["data"])
+            return bytes(buf)
+
+        audio_bytes = asyncio.run(_run())
+        if audio_bytes:
+            return audio_bytes, "audio/mpeg"
+    except Exception:
+        pass
+
+    # Offline-Fallback auf lokales Piper
+    return wyoming_tts(clean, p_info["fallback"]), "audio/wav"
 
 DEFAULT_SKILLS = [
     {
@@ -603,8 +647,8 @@ def call_openai_compat(base_url: str, api_key: str, model: str, sys_msg: str, us
             {"role": "system", "content": sys_msg},
             {"role": "user", "content": user_msg},
         ],
-        "max_tokens": 240,
-        "temperature": 0.4,
+        "max_tokens": 480,
+        "temperature": 0.5,
     }
     try:
         req = urllib.request.Request(
@@ -616,116 +660,122 @@ def call_openai_compat(base_url: str, api_key: str, model: str, sys_msg: str, us
         ans = (resp["choices"][0]["message"].get("content") or "").strip()
         ans = re.sub(r"<think>.*?</think>", "", ans, flags=re.S).strip()
         if ans:
-            return True, ans[:900]
+            return True, ans[:1800]
         return False, "Leere Antwort vom Provider"
     except Exception as e:
         return False, str(e)
 
 
-# --- JEV 3-Tier Router ---
-def jev_route(text: str, agent: str = "claude") -> dict:
+# --- JEV 3-Tier Router (mit gemeinsamem OS-Wissen & privaten Themen) ---
+def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein") -> dict:
     q = (text or "").strip()
     ql = q.lower()
+    partner = "gpee" if agent in ("gpee", "codex") else (agent if agent in PARTNERS else "claude")
+    target_key = "codex" if partner == "gpee" else partner
+
+    # Zugriffsprüfung für private Themen (themen ohne die anderen agenten)
+    PROJECTS.check_access(project_slug, partner)
+
     snap = read_vault_snapshot()
     vitals = get_system_vitals()
 
-    # Tier 1: Rules + Saved Data (0 AI cost, instant, mit Wortgrenzen)
+    # Tier 1: Schnelle System-/Zeit-Regeln (0 KI-Kosten)
     if re.search(r"\b(uhr|uhrzeit|spät|datum|welcher tag)\b", ql):
-        return {"tier": 1, "antwort": f"Es ist {datetime.now().strftime('%H:%M Uhr am %d.%m.%Y')}."}
-    if re.search(r"\b(morgenbericht|morgen-bericht|morgen brief|briefing|was war heute)\b", ql):
-        pts = snap["morning"]["punkte"][:3]
-        if pts:
-            ans = f"{snap['morning']['titel']}. Die wichtigsten Punkte: " + " — ".join(pts)
-        else:
-            ans = "Im aktuellen Morgen-Bericht stehen noch keine Einträge."
-        return {"tier": 1, "antwort": ans}
-    if re.search(r"\b(systemstatus|system|server|ram|platte|festplatte|speicher|gesund|verbund|vps)\b", ql):
+        return {"tier": 1, "partner": partner, "mood": "bereit", "antwort": f"Es ist {datetime.now().strftime('%H:%M Uhr am %d.%m.%Y')}."}
+    if re.search(r"\b(systemstatus|verbundstatus)\b", ql):
         vps_r = next((r for r in snap.get("rechner", []) if r.get("id") == "vps"), None)
-        vps_txt = f" VPS Arbeitsspeicher bei {vps_r['ram_prozent']} Prozent, Platte {vps_r['platte_prozent']} Prozent." if vps_r else ""
+        vps_txt = f" VPS RAM {vps_r['ram_prozent']}%, Platte {vps_r['platte_prozent']}%." if vps_r else ""
         amp = snap.get("ampeln") or {}
         amp_txt = f" Ampeln: {amp.get('gruen',0)} grün, {amp.get('gelb',0)} gelb, {amp.get('rot',0)} rot." if amp else ""
-        ans = (
-            f"Der Verbund läuft. Homeserver Arbeitsspeicher bei {vitals['ram_prozent']} Prozent, "
-            f"Platte {vitals['platte_prozent']} Prozent.{vps_txt}{amp_txt} Lokales Whisper und Piper sind aktiv."
-        )
-        return {"tier": 1, "antwort": ans}
-    if re.search(r"\b(aufträge|auftraege|pläne|plaene|offene aufträge|projektstatus)\b", ql):
-        running = [p["titel"] for p in snap["plaene"] if "läuft" in p["status"].lower()]
-        top = [p["titel"] for p in snap["plaene"][:3]]
-        if running:
-            ans = f"Aktuell laufen {len(running)} Aufträge: " + ", ".join(running) + "."
-        elif top:
-            ans = f"Aktuell läuft kein offener Auftrag. Die letzten Pläne sind: " + ", ".join(top) + "."
-        else:
-            ans = "Aktuell sind keine offenen Aufträge im lokalen Vault-Snapshot hinterlegt."
-        return {"tier": 1, "antwort": ans}
+        ans = f"Der Verbund läuft stabil. Homeserver RAM {vitals['ram_prozent']}%, Platte {vitals['platte_prozent']}%.{vps_txt}{amp_txt}"
+        return {"tier": 1, "partner": partner, "mood": "freut_sich" if (amp.get("rot", 0) == 0) else "warnung", "antwort": ans}
 
-    # Tier 3: Real Work -> Background job
-    if any(k in ql for k in ["erstelle ", "baue ", "schreibe ", "analysiere ", "recherchiere ", "one-pager", "bericht erstellen"]):
-        job = start_background_job(q[:60], q + "\n\nAntworte kurz, präzise und auf Deutsch.", agent=agent)
+    # Tier 3: Echte Hintergrundarbeit
+    if any(k in ql for k in ["erstelle bericht", "baue mir", "recherchiere ausführlich", "one-pager erstellen"]):
+        job = start_background_job(q[:60], q + "\n\nAntworte kurz, präzise und auf Deutsch.", agent=target_key)
         return {
             "tier": 3,
+            "partner": partner,
+            "mood": "arbeitet",
             "job_id": job["id"],
-            "antwort": f"Alles klar, ich habe den Auftrag mit {agent.upper()} im Hintergrund gestartet. Sobald er fertig ist, liegt das Ergebnis im Second Brain.",
+            "antwort": f"Alles klar, ich habe den Auftrag mit {partner.upper()} im Hintergrund gestartet.",
         }
 
-    # Tier 2: Quick AI answer via gewähltem Provider & Modell (getrennt für Claude, Codex & Antigravity!)
-    target_key = agent if agent in ("claude", "codex", "antigravity") else "claude"
+    # Tier 2: Partner-Antwort mit 100 % gemeinsamem OS-Wissen (oder isoliertem privatem Thema)
     pcfg = get_provider_cfg(target_key)
     prov = pcfg["provider"]
     model = pcfg["model"]
+    shared_sys = PROJECTS.build_system_prompt(project_slug, partner)
     sys_msg = (
-        "Du bist Claude OS (Jarvis), Saschas persönlicher Sprach-Assistent. "
-        "Antworte direkt, freundlich und extrem kurz (1 bis 3 Sätze) auf Deutsch, "
-        "ohne Markdown, ohne Listen, ohne Einleitung und ohne laut nachzudenken. "
-        f"Kontext: {snap['morning']['titel']} | "
-        f"Homeserver RAM {vitals['ram_prozent']}%, Platte {vitals['platte_prozent']}%. "
-        f"Letzte Pläne: {', '.join(p['titel'] for p in snap['plaene'][:4]) or 'keine'}."
+        shared_sys
+        + f"\nSYSTEM-SNAPSHOT: Homeserver RAM {vitals['ram_prozent']}%, Platte {vitals['platte_prozent']}%. "
+        + f"Letzte Pläne: {', '.join(p['titel'] for p in snap['plaene'][:4]) or 'keine'}."
     )
+
+    raw_reply = ""
     if prov == "codex-vps":
-        ok, out = run_vps_codex(f"{sys_msg}\nFrage von Sascha: {q}", timeout=45)
-        if ok:
-            return {"tier": 2, "provider": "codex-vps", "model": model, "antwort": out[:900]}
-        return {"tier": 2, "provider": "codex-vps", "antwort": f"VPS Codex Fehler: {out[:160]}"}
-
-    if prov == "agy-vps":
-        ok, out = run_vps_agy(f"{sys_msg}\nFrage von Sascha: {q}", model=model, timeout=45)
-        if ok:
-            return {"tier": 2, "provider": "agy-vps", "model": model, "antwort": out[:900]}
-        return {"tier": 2, "provider": "agy-vps", "antwort": f"VPS Antigravity Fehler: {out[:180]}"}
-
-    if prov == "fcc":
+        ok, out = run_vps_codex(f"{sys_msg}\n\nNachricht von Sascha: {q}", timeout=45)
+        raw_reply = out if ok else f"[mood:warnung] VPS Codex Fehler: {out[:160]}"
+    elif prov == "agy-vps":
+        ok, out = run_vps_agy(f"{sys_msg}\n\nNachricht von Sascha: {q}", model=model, timeout=45)
+        raw_reply = out if ok else f"[mood:warnung] VPS Antigravity Fehler: {out[:180]}"
+    elif prov == "fcc":
         ok, ans = call_openai_compat("http://127.0.0.1:9899/v1", "", model, sys_msg, q, timeout=25)
-        if ok:
-            return {"tier": 2, "provider": "fcc", "model": model, "antwort": ans}
-        return {"tier": 2, "provider": "fcc", "antwort": f"FCC Fehler ({model}): {ans[:160]}"}
-
-    if prov == "openrouter":
+        raw_reply = ans if ok else f"[mood:warnung] FCC Fehler ({model}): {ans[:160]}"
+    elif prov == "openrouter":
         or_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
         if not or_key:
-            return {"tier": 2, "provider": "openrouter", "antwort": "OPENROUTER_API_KEY ist auf dem Homeserver nicht gesetzt."}
-        ok, ans = call_openai_compat("https://openrouter.ai/api/v1", or_key, model, sys_msg, q, timeout=25)
-        if ok:
-            return {"tier": 2, "provider": "openrouter", "model": model, "antwort": ans}
-        return {"tier": 2, "provider": "openrouter", "antwort": f"OpenRouter Fehler: {ans[:160]}"}
+            raw_reply = "[mood:warnung] OPENROUTER_API_KEY ist auf dem Homeserver nicht gesetzt."
+        else:
+            ok, ans = call_openai_compat("https://openrouter.ai/api/v1", or_key, model, sys_msg, q, timeout=25)
+            raw_reply = ans if ok else f"[mood:warnung] OpenRouter Fehler: {ans[:160]}"
+    elif prov == "claude-abo":
+        ok, out = run_agent_cli(f"{sys_msg}\n\nNachricht von Sascha: {q}", agent="claude", timeout=60)
+        raw_reply = out if ok else f"[mood:warnung] Claude CLI Fehler: {out[:160]}"
+    else:
+        gw_key = os.environ.get("CENTRAL_GATEWAY_API_KEY", "").strip()
+        if gw_key:
+            ok, ans = call_openai_compat("http://100.71.9.93:3456/v1", gw_key, model, sys_msg, q, timeout=25)
+            if ok:
+                raw_reply = ans
+        if not raw_reply:
+            ok, out = run_agent_cli(f"{sys_msg}\n\nNachricht von Sascha: {q}", agent=target_key, timeout=60)
+            raw_reply = out if ok else f"[mood:warnung] Agent gerade nicht erreichbar: {out[:160]}"
 
-    if prov == "claude-abo":
-        ok, out = run_agent_cli(f"{sys_msg}\nFrage von Sascha: {q}", agent="claude", timeout=60)
-        if ok:
-            return {"tier": 2, "provider": "claude-abo", "model": model, "antwort": out[:900]}
-        return {"tier": 2, "provider": "claude-abo", "antwort": f"Claude CLI Fehler: {out[:160]}"}
+    mood, clean_reply, ui_update = parse_agent_reply(raw_reply)
+    view_updated = False
+    board_updated = False
+    decision_added = None
+    if ui_update:
+        if isinstance(ui_update.get("blocks"), list):
+            try:
+                PROJECTS.save_agent_view(project_slug, partner, partner, ui_update)
+                view_updated = True
+            except Exception:
+                pass
+        if isinstance(ui_update.get("decision"), dict):
+            try:
+                decision_added = PROJECTS.add_decision(project_slug, partner, ui_update["decision"])
+            except Exception:
+                pass
+        if isinstance(ui_update.get("board_add"), list) and ui_update["board_add"]:
+            try:
+                PROJECTS.patch_board(project_slug, ui_update["board_add"], actor=partner)
+                board_updated = True
+            except Exception:
+                pass
 
-    # Standard: freellmapi (VPS :3456)
-    gw_key = os.environ.get("CENTRAL_GATEWAY_API_KEY", "").strip()
-    if gw_key:
-        ok, ans = call_openai_compat("http://100.71.9.93:3456/v1", gw_key, model, sys_msg, q, timeout=25)
-        if ok:
-            return {"tier": 2, "provider": "freellmapi", "model": model, "antwort": ans}
-
-    ok, out = run_agent_cli(f"{sys_msg}\nFrage von Sascha: {q}", agent=agent, timeout=60)
-    if ok:
-        return {"tier": 2, "antwort": out[:900]}
-    return {"tier": 2, "antwort": f"Ich konnte den Agenten gerade nicht erreichen: {out[:160]}"}
+    return {
+        "tier": 2,
+        "partner": partner,
+        "provider": prov,
+        "model": model,
+        "mood": mood,
+        "antwort": clean_reply or "Ich bin bereit.",
+        "view_updated": view_updated,
+        "board_updated": board_updated,
+        "decision_added": decision_added,
+    }
 
 
 _SKILLS_CATALOG_CACHE = {"ts": 0.0, "items": []}
@@ -888,6 +938,59 @@ class Handler(BaseHTTPRequestHandler):
             if fp.exists():
                 return self._send_bytes(fp.read_bytes(), "application/javascript; charset=utf-8")
             return self._send_json({"ok": False, "fehler": "inject.js fehlt"}, 404)
+        if p == "/whiteboard.js":
+            fp = STATIC_DIR / "whiteboard.js"
+            if fp.exists():
+                return self._send_bytes(fp.read_bytes(), "application/javascript; charset=utf-8")
+            return self._send_json({"ok": False, "fehler": "whiteboard.js fehlt"}, 404)
+        if p.startswith("/avatars/"):
+            rel = p[len("/avatars/"):].strip("/")
+            parts = rel.split("/")
+            if len(parts) == 2 and parts[0] in ("claude", "gpee") and re.match(r"^[a-z_]+\.(jpg|png|webp)$", parts[1]):
+                fp = STATIC_DIR / "avatars" / parts[0] / parts[1]
+                if fp.exists():
+                    ctype = "image/jpeg" if fp.suffix == ".jpg" else ("image/webp" if fp.suffix == ".webp" else "image/png")
+                    return self._send_bytes(fp.read_bytes(), ctype)
+            return self._send_json({"ok": False, "fehler": "Avatar nicht gefunden"}, 404)
+        if p == "/api/projects":
+            qs = parse_qs(urlparse(self.path).query)
+            fp_partner = (qs.get("partner") or [None])[0]
+            return self._send_json({"ok": True, "projects": PROJECTS.list_projects(for_partner=fp_partner), "voices": PARTNER_VOICES})
+        m_proj = re.match(r"^/api/projects/([a-z0-9-]+)/(state|board|decisions)$", p)
+        if m_proj:
+            slug, sub = m_proj.group(1), m_proj.group(2)
+            qs = parse_qs(urlparse(self.path).query)
+            partner = (qs.get("partner") or ["claude"])[0]
+            try:
+                if sub == "board":
+                    return self._send_json({"ok": True, "board": PROJECTS.get_board(slug, partner)})
+                if sub == "decisions":
+                    return self._send_json({"ok": True, "decisions": PROJECTS.get_decisions(slug, partner)})
+                meta = PROJECTS.check_access(slug, partner)
+                return self._send_json({
+                    "ok": True,
+                    "meta": meta,
+                    "partner": partner,
+                    "chat": PROJECTS.get_partner_chat(slug, partner),
+                    "shared_count": len(PROJECTS.read_shared_context(slug, partner, limit=100)),
+                    "decisions": PROJECTS.get_decisions(slug, partner),
+                    "view": PROJECTS.get_agent_view(slug, partner),
+                    "board": PROJECTS.get_board(slug, partner),
+                    "voices": PARTNER_VOICES,
+                })
+            except PermissionError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 403)
+            except FileNotFoundError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 404)
+        m_view = re.match(r"^/api/projects/([a-z0-9-]+)/view/(claude|gpee|antigravity)$", p)
+        if m_view:
+            slug, target_agent = m_view.group(1), m_view.group(2)
+            try:
+                return self._send_json({"ok": True, "view": PROJECTS.get_agent_view(slug, target_agent)})
+            except PermissionError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 403)
+            except FileNotFoundError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 404)
         if p == "/admin" or p.startswith("/admin/") or p.startswith("/v1/"):
             return self._proxy_fcc("GET")
         if p in ("/", "/index.html"):
@@ -900,7 +1003,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"ok": True, "vitals": get_system_vitals(), "voice": DEFAULT_VOICE, "provider": get_provider_cfg(), "profiles": get_provider_profiles()})
 
         if p == "/api/provider":
-            from urllib.parse import parse_qs
             qs = parse_qs(urlparse(self.path).query)
             profs = get_provider_profiles()
             req_prov = (qs.get("provider") or [profs["claude"]["provider"]])[0]
@@ -942,7 +1044,6 @@ class Handler(BaseHTTPRequestHandler):
             })
 
         if p == "/api/skills/catalog":
-            from urllib.parse import parse_qs
             qs = parse_qs(urlparse(self.path).query)
             q = (qs.get("q") or [""])[0]
             items = list_all_installed_skills(q)
@@ -990,24 +1091,99 @@ class Handler(BaseHTTPRequestHandler):
 
         if p == "/api/voice/tts":
             try:
-                wav = wyoming_tts(body.get("text", ""), body.get("voice", DEFAULT_VOICE))
-                return self._send_bytes(wav, "audio/wav")
+                audio_bytes, ctype = synthesize_speech(
+                    body.get("text", ""),
+                    partner=body.get("partner") or body.get("agent") or "claude",
+                    voice=body.get("voice") or "",
+                    mood=body.get("mood") or "bereit",
+                )
+                return self._send_bytes(audio_bytes, ctype)
             except Exception as e:
                 return self._send_json({"ok": False, "fehler": str(e)}, 500)
 
+        if p == "/api/projects/create":
+            titel = (body.get("titel") or "").strip()
+            if not titel:
+                return self._send_json({"ok": False, "fehler": "Projekttitel fehlt"}, 400)
+            meta = PROJECTS.create_project(
+                titel=titel,
+                scope=body.get("scope") or "shared",
+                owner=body.get("owner"),
+                plan_text=body.get("plan_text") or "",
+            )
+            return self._send_json({"ok": True, "project": meta})
+
+        m_psub = re.match(r"^/api/projects/([a-z0-9-]+)/(scope|chat/reset|decisions/add|decisions/resolve|board/save|board/patch)$", p)
+        if m_psub:
+            slug, sub = m_psub.group(1), m_psub.group(2)
+            try:
+                if sub == "scope":
+                    meta = PROJECTS.update_scope(slug, body.get("scope") or "shared", body.get("owner"))
+                    return self._send_json({"ok": True, "meta": meta})
+                if sub == "chat/reset":
+                    PROJECTS.reset_partner_chat(slug, body.get("partner") or "claude")
+                    return self._send_json({"ok": True})
+                if sub == "decisions/add":
+                    item = PROJECTS.add_decision(slug, body.get("partner") or "claude", body)
+                    return self._send_json({"ok": True, "decision": item})
+                if sub == "decisions/resolve":
+                    item = PROJECTS.resolve_decision(
+                        slug,
+                        body.get("id") or "",
+                        body.get("choice") or "erledigt",
+                        body.get("note") or "",
+                        body.get("partner"),
+                    )
+                    if not item:
+                        return self._send_json({"ok": False, "fehler": "Entscheidung nicht gefunden"}, 404)
+                    return self._send_json({"ok": True, "decision": item})
+                if sub == "board/save":
+                    board = PROJECTS.save_board(slug, body.get("elements") or [], body.get("appState"), body.get("actor") or "sascha")
+                    return self._send_json({"ok": True, "board": board})
+                if sub == "board/patch":
+                    board = PROJECTS.patch_board(slug, body.get("add") or [], body.get("remove_ids"), body.get("actor") or "claude")
+                    return self._send_json({"ok": True, "board": board})
+            except PermissionError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 403)
+            except FileNotFoundError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 404)
+
+        m_pview = re.match(r"^/api/projects/([a-z0-9-]+)/view/(claude|gpee|antigravity)$", p)
+        if m_pview:
+            slug, target_agent = m_pview.group(1), m_pview.group(2)
+            caller_agent = (body.get("caller_agent") or self.headers.get("X-Agent-Id") or "").strip().lower()
+            try:
+                view = PROJECTS.save_agent_view(slug, target_agent, caller_agent, body)
+                return self._send_json({"ok": True, "view": view})
+            except PermissionError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 403)
+            except (FileNotFoundError, ValueError) as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 404)
+
         if p == "/api/jev":
             text = (body.get("text") or "").strip()
-            agent = body.get("agent") or "claude"
+            agent = body.get("agent") or body.get("partner") or "claude"
+            partner = "gpee" if agent in ("gpee", "codex") else (agent if agent in PARTNERS else "claude")
+            project_slug = (body.get("project") or "allgemein").strip() or "allgemein"
             if not text:
                 return self._send_json({"ok": False, "fehler": "Kein Text"}, 400)
-            res = jev_route(text, agent=agent)
-            now = datetime.now().strftime("%H:%M")
-            with LOCK:
-                chat = load_json(CHAT_FILE, [])
-                chat.append({"rolle": "sascha", "text": text, "zeit": now})
-                chat.append({"rolle": "jarvis", "text": res["antwort"], "tier": res["tier"], "zeit": now})
-                save_json(CHAT_FILE, chat[-40:])
-            return self._send_json({"ok": True, **res})
+            try:
+                PROJECTS.check_access(project_slug, partner)
+            except PermissionError as e:
+                return self._send_json({"ok": False, "fehler": str(e)}, 403)
+            except FileNotFoundError:
+                project_slug = "allgemein"
+            PROJECTS.append_message(project_slug, partner, "sascha", text, mood="hoert_zu")
+            res = jev_route(text, agent=partner, project_slug=project_slug)
+            PROJECTS.append_message(
+                project_slug,
+                partner,
+                partner,
+                res["antwort"],
+                mood=res.get("mood") or "bereit",
+                tier=res.get("tier"),
+            )
+            return self._send_json({"ok": True, "project": project_slug, **res})
 
         if p == "/api/directives/toggle":
             did = body.get("id")

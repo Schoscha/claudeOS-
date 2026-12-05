@@ -51,9 +51,37 @@
     font-family: var(--font-body);
     font-size: 15px;
     line-height: 1.5;
+    padding-top: 4px;
   }
   a { color: var(--gold-soft); text-decoration: none; }
   a:hover { text-decoration: underline; }
+
+  /* DURCHGEHENDE LEUCHT-LEISTE GANZ OBEN (AUF JEDER SEITE & JEDEM MODAL SICHTBAR) */
+  #topGlowBar {
+    position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 9999;
+    background-size: 260% 100%;
+    transition: box-shadow 0.35s ease, opacity 0.35s ease, height 0.25s ease;
+    pointer-events: none;
+  }
+  #topGlowBar.partner-claude {
+    background-image: linear-gradient(90deg, #f3ead8, #e6c978, #e07a5f, #d97757, #f3ead8);
+    box-shadow: 0 0 14px rgba(224, 122, 95, 0.72), 0 0 28px rgba(230, 201, 120, 0.38);
+  }
+  #topGlowBar.partner-antigravity {
+    background-image: linear-gradient(90deg, #7dd3fc, #e6c978, #f472b6, #a78bfa, #34d399, #7dd3fc);
+    box-shadow: 0 0 14px rgba(167, 139, 250, 0.65), 0 0 28px rgba(125, 211, 252, 0.38);
+  }
+  #topGlowBar.partner-gpee {
+    background-image: linear-gradient(90deg, #00f5d4, #ff2a85, #ffe600, #9b5de5, #00bbf9, #00f5d4);
+    box-shadow: 0 0 16px rgba(255, 42, 133, 0.85), 0 0 34px rgba(0, 245, 212, 0.55);
+  }
+  #topGlowBar.state-bereit { animation: glowFlow 9s linear infinite; }
+  #topGlowBar.state-hoert_zu { height: 5px; animation: glowFlow 2.2s linear infinite, glowPulse 1.1s ease-in-out infinite; }
+  #topGlowBar.state-denkt, #topGlowBar.state-arbeitet { height: 5px; animation: glowFlow 1.4s linear infinite; }
+  #topGlowBar.state-spricht, #topGlowBar.state-freut_sich { height: 5px; animation: glowFlow 2.8s linear infinite, glowPulse 0.8s ease-in-out infinite; }
+  #topGlowBar.state-warnung { background-image: linear-gradient(90deg, #e57373, #e6c978, #e57373); box-shadow: 0 0 18px rgba(229, 115, 115, 0.85); animation: glowFlow 1.8s linear infinite; }
+  @keyframes glowFlow { 0% { background-position: 0% 50%; } 100% { background-position: 260% 50%; } }
+  @keyframes glowPulse { 0%, 100% { opacity: 0.82; } 50% { opacity: 1; } }
 
   button {
     font-family: var(--font-body); font-size: 13.5px; font-weight: 500;
@@ -72,180 +100,222 @@
   input, textarea, select {
     background: var(--bg-deepest); color: var(--on-surface);
     border: 1px solid var(--border-subtle); border-radius: 12px;
-    padding: 9px 12px; font-family: var(--font-body); font-size: 13.5px; outline: none;
+    padding: 8px 12px; font-family: var(--font-body); font-size: 13.5px; outline: none;
   }
   input:focus, textarea:focus, select:focus { border-color: var(--gold); }
 
   /* TOPBAR */
   .topbar {
-    position: sticky; top: 0; z-index: 20;
-    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
-    padding: 14px 28px; background: rgba(20, 25, 32, 0.94);
+    position: sticky; top: 4px; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    padding: 12px 24px; background: rgba(20, 25, 32, 0.94);
     border-bottom: 1px solid var(--border-subtle); backdrop-filter: blur(12px);
   }
   .brand { display: flex; align-items: center; gap: 12px; }
   .brand-emblem { width: 12px; height: 12px; border-radius: 50%; background: var(--gold-solid); box-shadow: 0 0 14px rgba(212, 175, 55, 0.55); }
-  .brand-title { font-family: var(--font-headline); font-size: 22px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.1; }
-  .brand-sub { font-family: var(--font-label); font-size: 11px; color: var(--on-surface-muted); letter-spacing: 0.06em; }
+  .brand-title { font-family: var(--font-headline); font-size: 21px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.1; }
+  .brand-sub { font-family: var(--font-label); font-size: 10.5px; color: var(--on-surface-muted); letter-spacing: 0.05em; }
+
+  .proj-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .proj-bar select { padding: 6px 10px; font-size: 13px; max-width: 230px; border-color: var(--border-card); }
+  .scope-pill {
+    font-family: var(--font-label); font-size: 10.5px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border-card); background: rgba(212, 175, 55, 0.12); color: var(--gold-soft);
+    cursor: pointer;
+  }
+  .scope-pill.priv { border-color: rgba(229, 115, 115, 0.45); background: rgba(229, 115, 115, 0.14); color: #f5b7b1; }
 
   .mode-switch {
     display: inline-flex; background: var(--bg-deepest); border: 1px solid var(--border-card);
     border-radius: 999px; padding: 3px; gap: 4px;
   }
-  .mode-btn { border: none; border-radius: 999px; padding: 6px 15px; background: transparent; color: var(--on-surface-muted); font-size: 13px; }
+  .mode-btn { border: none; border-radius: 999px; padding: 6px 16px; background: transparent; color: var(--on-surface-muted); font-size: 13px; }
   .mode-btn:hover { color: var(--on-surface); background: rgba(212, 175, 55, 0.10); }
   .mode-btn.active { background: var(--gold-solid); color: var(--ink); font-weight: 600; }
 
-  .top-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .status-pill {
-    font-family: var(--font-label); font-size: 11.5px; padding: 5px 12px; border-radius: 999px;
+    font-family: var(--font-label); font-size: 11px; padding: 5px 11px; border-radius: 999px;
     border: 1px solid var(--border-subtle); color: var(--on-surface-muted);
   }
   .status-pill.ok { color: var(--positive); border-color: rgba(159, 211, 180, 0.38); background: rgba(159, 211, 180, 0.10); }
   .status-pill.warn { color: var(--warning); border-color: rgba(230, 201, 120, 0.40); background: rgba(230, 201, 120, 0.10); }
-  .status-pill.err { color: var(--error); border-color: rgba(229, 115, 115, 0.38); background: rgba(229, 115, 115, 0.10); }
 
-  /* LAYOUT (EXACT VPS EDITORIAL GOLD 2-COLUMN) */
+  /* 2-COLUMN EDITORIAL GOLD LAYOUT */
   .page {
-    max-width: 1360px; margin: 0 auto; padding: 24px 24px 72px;
-    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px;
+    max-width: 1420px; margin: 0 auto; padding: 20px 22px 76px;
+    display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 22px;
   }
-  @media (max-width: 980px) { .page { grid-template-columns: 1fr; padding: 16px 14px 72px; } .topbar { padding: 12px 16px; } }
-  .stack { display: flex; flex-direction: column; gap: 20px; }
+  @media (max-width: 1020px) { .page { grid-template-columns: 1fr; padding: 14px 12px 76px; } .topbar { padding: 10px 14px; } }
+  .stack { display: flex; flex-direction: column; gap: 18px; }
 
   .card {
     background: var(--surface); border: 1px solid var(--border-card); border-radius: 16px;
-    padding: 20px 22px; box-shadow: var(--shadow-card), var(--catchlight);
-    display: flex; flex-direction: column; gap: 14px;
+    padding: 18px 20px; box-shadow: var(--shadow-card), var(--catchlight);
+    display: flex; flex-direction: column; gap: 13px;
   }
   .card.cream { background: var(--cream-gradient); color: var(--ink); border-color: var(--border-cream); }
   .card.cream .kicker { color: var(--gold-brushed); }
   .card.cream .muted { color: var(--ink-muted); }
-  .card.cream input { background: rgba(24, 28, 34, 0.08); color: var(--ink); border-color: rgba(181, 137, 45, 0.38); }
-  .card.cream input::placeholder { color: var(--ink-muted); }
+  .card.cream input, .card.cream textarea { background: rgba(24, 28, 34, 0.08); color: var(--ink); border-color: rgba(181, 137, 45, 0.42); }
+  .card.cream button.subtle { color: var(--ink); border-color: rgba(181, 137, 45, 0.42); background: rgba(24, 28, 34, 0.06); }
+  .card.cream button.subtle:hover { background: rgba(24, 28, 34, 0.12); }
 
-  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .kicker { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-soft); }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .kicker { font-family: var(--font-label); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-soft); }
   h2 { margin: 2px 0 0; font-family: var(--font-headline); font-size: 24px; font-weight: 600; line-height: 1.2; }
-  .muted { color: var(--on-surface-muted); font-size: 13.5px; }
+  .muted { color: var(--on-surface-muted); font-size: 13px; }
 
-  /* ZENTRALE STEUERUNG: LIVE RING (TAUSCHT KUGEL) */
+  /* PARTNER STAGE (AVATAR / LIVE RING) */
   .voice-hero {
-    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 20px 22px 22px;
-    background: radial-gradient(circle at 50% 34%, rgba(212, 175, 55, 0.14), rgba(26, 32, 40, 0.96) 72%);
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 18px 18px;
+    background: radial-gradient(circle at 50% 34%, rgba(212, 175, 55, 0.13), rgba(26, 32, 40, 0.96) 72%);
   }
-  .ring-wrap {
-    width: 100%; height: 420px; border-radius: 16px; overflow: hidden;
+  .stage-box {
+    position: relative; width: 100%; height: 400px; border-radius: 16px; overflow: hidden;
     border: 1px solid var(--border-card); background: var(--bg-deepest);
     box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55);
   }
   .ring-frame { width: 100%; height: 100%; border: 0; display: block; background: var(--bg-deepest); }
-  .voice-status { font-family: var(--font-headline); font-size: 22px; margin-top: 2px; color: var(--on-surface); }
-  .voice-controls { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; align-items: center; margin-top: 4px; }
-  .voice-controls select { padding: 7px 10px; font-size: 12.5px; border-radius: 12px; }
+  .avatar-stage {
+    position: relative; width: 100%; height: 100%; display: none;
+    align-items: center; justify-content: center; background: #0b0f14;
+  }
+  .avatar-stage.active { display: flex; }
+  .avatar-img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 22%;
+    transition: opacity 0.28s ease, transform 0.45s ease;
+  }
+  .avatar-overlay {
+    position: absolute; left: 12px; right: 12px; bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-radius: 12px;
+    background: rgba(14, 18, 23, 0.76); backdrop-filter: blur(8px);
+    border: 1px solid rgba(212, 175, 55, 0.30);
+  }
+  .mood-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mood-dot {
+    font-family: var(--font-label); font-size: 10px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.24); background: rgba(20, 25, 32, 0.72);
+    color: var(--on-surface-muted); cursor: pointer;
+  }
+  .mood-dot.active { background: var(--gold-solid); color: var(--ink); font-weight: 600; border-color: var(--gold-soft); }
 
-  /* SPLIT LANDING PAGE BUTTON (EDITORIAL GOLD) */
+  .voice-status { font-family: var(--font-headline); font-size: 21px; margin-top: 2px; color: var(--on-surface); }
+  .voice-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+  .voice-controls select { padding: 6px 10px; font-size: 12px; border-radius: 12px; max-width: 210px; }
+
+  /* CHAT */
+  .chat-log { max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 4px; }
+  .msg { padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .msg.sascha { align-self: flex-end; max-width: 88%; background: rgba(212, 175, 55, 0.16); border: 1px solid var(--border-active); }
+  .msg.partner { align-self: flex-start; max-width: 92%; background: var(--surface-low); border: 1px solid var(--border-subtle); }
+  .msg-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-label); font-size: 10px; color: var(--gold-soft); margin-bottom: 3px; }
+  .chat-form { display: flex; gap: 8px; }
+  .chat-form input { flex: 1; min-width: 0; }
+
+  /* RIGHT TABS */
+  .right-tabs {
+    display: flex; gap: 6px; padding: 4px; background: var(--surface);
+    border: 1px solid var(--border-card); border-radius: 14px;
+  }
+  .rtab {
+    flex: 1; border: none; border-radius: 10px; padding: 8px 10px;
+    background: transparent; color: var(--on-surface-muted); font-size: 13px; font-weight: 500;
+  }
+  .rtab:hover { color: var(--on-surface); background: rgba(212, 175, 55, 0.10); }
+  .rtab.active { background: var(--gold-solid); color: var(--ink); font-weight: 600; }
+  .rpane { display: none; flex-direction: column; gap: 16px; }
+  .rpane.active { display: flex; }
+
+  /* DECISION CARDS (CREAM) */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .dec-card {
+    background: rgba(24, 28, 34, 0.06); border: 1px solid rgba(181, 137, 45, 0.34);
+    border-radius: 13px; padding: 12px 14px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .dec-card.done { opacity: 0.62; }
+  .dec-title { font-weight: 700; font-size: 14.5px; color: var(--ink); }
+  .dec-facts { margin: 0; padding-left: 17px; font-size: 12.5px; color: var(--ink-muted); }
+  .dec-prop {
+    font-size: 12.5px; color: var(--ink); background: rgba(212, 175, 55, 0.18);
+    border-left: 3px solid var(--gold-brushed); padding: 6px 9px; border-radius: 6px;
+  }
+  .dec-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+
+  /* AGENT SELF-OPTIMIZED VIEW BLOCKS */
+  .view-block {
+    background: var(--surface-low); border: 1px solid var(--border-subtle);
+    border-radius: 13px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .view-block-title { font-family: var(--font-headline); font-size: 18px; color: var(--gold-soft); }
+  .view-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .view-table th, .view-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); }
+  .view-table th { font-family: var(--font-label); font-size: 10.5px; color: var(--gold-soft); }
+
+  /* WHITEBOARD (EXCALIDRAW) */
+  .wb-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .wb-tool.active { background: var(--gold-solid); color: var(--ink); font-weight: 600; }
+  .wb-color { width: 22px; height: 22px; border-radius: 50%; padding: 0; border: 2px solid transparent; }
+  .wb-color.active { border-color: #fff; transform: scale(1.12); }
+  #wbCanvas {
+    width: 100%; height: 430px; border-radius: 14px;
+    border: 1px solid var(--border-card); cursor: crosshair; display: block;
+  }
+
+  /* SPLIT LANDING PAGE BUTTON */
   .split-action {
-    grid-column: 1 / -1;
-    border: 1px solid var(--border-active);
+    grid-column: 1 / -1; border: 1px solid var(--border-active);
     background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(20, 25, 32, 0.92));
     border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
   }
   .split-head {
     text-align: center; font-family: var(--font-label); font-size: 11px; font-weight: 600;
     letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-soft);
-    padding: 7px 10px; border-bottom: 1px solid var(--border-subtle);
-    background: rgba(212, 175, 55, 0.08);
+    padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); background: rgba(212, 175, 55, 0.08);
   }
   .split-halves { display: grid; grid-template-columns: 1fr 1px 1fr; }
   .split-divider { background: var(--border-card); }
   .split-btn {
     border: none; border-radius: 0; background: transparent; color: var(--on-surface);
-    padding: 13px 12px; display: flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 12px 10px; display: flex; align-items: center; justify-content: center; gap: 8px;
     font-size: 13.5px; font-weight: 500;
   }
   .split-btn:hover { background: rgba(212, 175, 55, 0.18); }
   .split-btn svg { width: 18px; height: 18px; stroke: var(--gold-soft); fill: none; stroke-width: 1.8; flex-shrink: 0; }
 
-  /* WIZARD BOX */
-  .wizard-box {
-    display: none; padding: 14px 16px; border-radius: 14px;
-    background: rgba(212, 175, 55, 0.08); border: 1px solid var(--border-active);
-    flex-direction: column; gap: 10px;
-  }
+  .wizard-box { display: none; padding: 13px 15px; border-radius: 14px; background: rgba(212, 175, 55, 0.08); border: 1px solid var(--border-active); flex-direction: column; gap: 9px; }
   .wizard-box.open { display: flex; }
-  .wiz-summary {
-    font-size: 12.5px; color: var(--on-surface); background: var(--bg-deepest);
-    border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px;
-    max-height: 130px; overflow-y: auto; white-space: pre-wrap;
-  }
+  .wiz-summary { font-size: 12.5px; background: var(--bg-deepest); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px; white-space: pre-wrap; }
 
-  /* ACTIONS GRID */
-  .actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-  .action-tile {
-    background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 14px;
-    padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-  }
+  .actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 9px; }
+  .action-tile { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 13px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px; }
   .action-tile:hover { border-color: var(--border-active); }
-  .action-title { font-weight: 600; font-size: 14px; }
-  .action-bar { display: flex; gap: 6px; flex-wrap: wrap; }
-
-  /* LISTS & DIRECTIVES */
-  .list { display: flex; flex-direction: column; gap: 9px; }
-  .row-item { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 11px 13px; }
-  .card.cream .row-item { background: rgba(24, 28, 34, 0.06); border-color: rgba(181, 137, 45, 0.28); }
-  .row-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .row-title { font-weight: 600; font-size: 14px; }
-  .dir-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
-  .dir-box {
-    width: 16px; height: 16px; border-radius: 5px; flex-shrink: 0; margin-top: 2px;
-    border: 1.5px solid var(--gold-brushed); display: inline-flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700; color: var(--ink);
-  }
-  .dir-row.done .dir-box { background: var(--gold-solid); border-color: var(--gold-brushed); }
-  .dir-row.done .dir-txt { text-decoration: line-through; opacity: 0.6; }
-
-  .badge {
-    font-family: var(--font-label); font-size: 10.5px; padding: 3px 9px; border-radius: 999px;
-    background: rgba(212, 175, 55, 0.16); color: var(--gold-soft); white-space: nowrap;
-  }
+  .row-item { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; }
+  .row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .row-title { font-weight: 600; font-size: 13.5px; }
+  .badge { font-family: var(--font-label); font-size: 10px; padding: 3px 8px; border-radius: 999px; background: rgba(212, 175, 55, 0.16); color: var(--gold-soft); white-space: nowrap; }
   .badge.ok { background: rgba(159, 211, 180, 0.16); color: var(--positive); }
 
-  /* SERVER VITALS (EDITORIAL GOLD) */
-  .srv-list { display: flex; flex-direction: column; gap: 11px; }
-  .srv-box { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px; }
-  .srv-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-label); font-size: 11px; }
-  .srv-name { font-weight: 600; color: var(--on-surface); display: flex; align-items: center; gap: 7px; }
-  .srv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px rgba(212, 175, 55, 0.55); }
-  .srv-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  /* VITALS */
+  .srv-list { display: flex; flex-direction: column; gap: 10px; }
+  .srv-box { background: var(--surface-low); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .srv-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-label); font-size: 10.5px; }
+  .srv-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
   .srv-bars.cols-4 { grid-template-columns: repeat(4, 1fr); }
-  .srv-stat { background: rgba(14, 18, 23, 0.65); border: 1px solid rgba(212, 175, 55, 0.14); border-radius: 9px; padding: 6px 8px; }
-  .srv-stat-lbl { font-family: var(--font-label); font-size: 9.5px; color: var(--on-surface-muted); display: flex; justify-content: space-between; }
-  .srv-stat-val { font-family: var(--font-headline); font-size: 20px; font-weight: 600; color: var(--gold-soft); line-height: 1.15; }
+  .srv-stat { background: rgba(14, 18, 23, 0.65); border: 1px solid rgba(212, 175, 55, 0.14); border-radius: 9px; padding: 5px 7px; }
+  .srv-stat-lbl { font-family: var(--font-label); font-size: 9px; color: var(--on-surface-muted); display: flex; justify-content: space-between; }
+  .srv-stat-val { font-family: var(--font-headline); font-size: 19px; font-weight: 600; color: var(--gold-soft); line-height: 1.15; }
   .srv-bar-track { height: 4px; background: rgba(243, 234, 216, 0.08); border-radius: 99px; overflow: hidden; margin-top: 3px; }
   .srv-bar-track i { display: block; height: 100%; background: var(--gold-solid); border-radius: 99px; }
-  .srv-spark { width: 100%; height: 20px; display: block; }
+  .srv-spark { width: 100%; height: 18px; display: block; }
 
-  /* CHAT */
-  .chat-log { max-height: 270px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
-  .msg { padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
-  .msg.sascha { align-self: flex-end; max-width: 88%; background: rgba(212, 175, 55, 0.16); border: 1px solid var(--border-active); }
-  .msg.jarvis { align-self: flex-start; max-width: 92%; background: var(--surface-low); border: 1px solid var(--border-subtle); }
-  .msg-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-label); font-size: 10.5px; color: var(--gold-soft); margin-bottom: 3px; }
-  .chat-form { display: flex; gap: 8px; }
-  .chat-form input { flex: 1; min-width: 0; }
-
-  /* PERSISTENT TERMINAL DRAWER */
-  .term-drawer {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    background: var(--bg-deepest); border-top: 1px solid var(--border-active);
-    display: none; flex-direction: column; height: 340px;
-  }
+  /* TERMINAL DRAWER & MODALS */
+  .term-drawer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--bg-deepest); border-top: 1px solid var(--border-active); display: none; flex-direction: column; height: 340px; }
   .term-drawer.open { display: flex; }
   .term-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px; background: var(--surface-low); border-bottom: 1px solid var(--border-subtle); }
   .term-drawer iframe { flex: 1; width: 100%; border: none; background: #000; }
 
-  /* MODALS */
   .modal-bg { position: fixed; inset: 0; background: rgba(10, 13, 18, 0.80); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
   .modal-bg.open { display: flex; }
   .modal { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border-active); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
@@ -258,216 +328,272 @@
 </head>
 <body>
 
+<!-- DURCHGEHENDE LEUCHT-LEISTE GANZ OBEN -->
+<div id="topGlowBar" class="partner-claude state-bereit"></div>
+
 <header class="topbar">
   <div class="brand">
     <span class="brand-emblem"></span>
     <div>
       <div class="brand-title">Claude OS · Central</div>
-      <div class="brand-sub">Editorial Gold Kommandozentrale · VPS · Homeserver · Annkon</div>
+      <div class="brand-sub">Editorial Gold · 3-Partner-Verbund</div>
     </div>
   </div>
 
-  <div class="mode-switch" title="Agent umschalten">
-    <button class="mode-btn active" id="mClaude" onclick="setMode('claude')">Claude</button>
-    <button class="mode-btn" id="mCodex" onclick="setMode('codex')">Codex</button>
-    <button class="mode-btn" id="mAntigravity" onclick="setMode('antigravity')">Antigravity</button>
+  <!-- PROJEKT-SESSION / OS-WISSEN UMSCHALTER -->
+  <div class="proj-bar" title="Jeder Plan = eine Projekt-Session">
+    <select id="projSelect" onchange="switchProject(this.value)"></select>
+    <span class="scope-pill" id="scopePill" onclick="toggleProjectScope()" title="Klicken zum Umschalten: OS-Wissen (alle 3) vs. Privat">🌐 OS-Wissen (alle 3)</span>
+    <button class="subtle mini" onclick="openProjectModal()">+ Projekt</button>
+  </div>
+
+  <!-- 3 PARTNER-SEITEN -->
+  <div class="mode-switch" title="Partner-Seite wechseln (je eigener Chat, gleiches OS-Wissen)">
+    <button class="mode-btn active" id="mClaude" onclick="setPartner('claude')">Claude</button>
+    <button class="mode-btn" id="mGpee" onclick="setPartner('gpee')">Gpee</button>
+    <button class="mode-btn" id="mAntigravity" onclick="setPartner('antigravity')">Antigravity</button>
   </div>
 
   <div class="top-right">
     <span class="status-pill ok" id="pillVoice">● Voice OK</span>
     <span class="status-pill" id="pillAmpel">Dienste —</span>
-    <button class="subtle" onclick="openFccAdmin()">⚙ FCC Admin</button>
-    <button class="subtle" onclick="loadAll()">Aktualisieren</button>
-    <a href="https://central.sascha-kruss.de/main/" target="_blank" style="font-size:13px;padding:7px 12px;border:1px solid var(--border-subtle);border-radius:12px;">↗ Central Station</a>
+    <button class="subtle mini" onclick="openFccAdmin()">⚙ FCC Admin</button>
+    <button class="subtle mini" onclick="loadAll()">↻</button>
+    <a href="https://central.sascha-kruss.de/main/" target="_blank" style="font-size:12.5px;padding:6px 10px;border:1px solid var(--border-subtle);border-radius:12px;">↗ Central</a>
   </div>
 </header>
 
 <main class="page">
-  <!-- LINKS: LIVE RING (ZENTRALE), CHAT & SCHNELL-AKTIONEN -->
+  <!-- LINKS: PARTNER-ANSICHT (AVATAR / LIVE-RING) + EIGENER CHAT -->
   <div class="stack">
     <section class="card voice-hero">
-      <div class="kicker">Zentrale Steuerung · Live Ring</div>
-      <div class="ring-wrap">
-        <iframe class="ring-frame" src="/live-ring/ring.html" allow="microphone; autoplay" title="Editorial Gold Live Ring"></iframe>
+      <div class="kicker" id="stageKicker">Claude · Realistische Umgebung</div>
+      <div class="stage-box">
+        <!-- CLAUDE & GPEE AVATAR STAGE -->
+        <div class="avatar-stage active" id="avatarStage">
+          <img class="avatar-img" id="avatarImg" src="/avatars/claude/bereit.jpg" alt="Partner Avatar">
+          <div class="avatar-overlay">
+            <span class="badge" id="moodBadge">STIMMUNG: BEREIT</span>
+            <div class="mood-pills" id="moodPills">
+              <span class="mood-dot active" onclick="setMood('bereit')">bereit</span>
+              <span class="mood-dot" onclick="setMood('hoert_zu')">hört zu</span>
+              <span class="mood-dot" onclick="setMood('denkt')">denkt</span>
+              <span class="mood-dot" onclick="setMood('arbeitet')">arbeitet</span>
+              <span class="mood-dot" onclick="setMood('freut_sich')">freut sich</span>
+              <span class="mood-dot" onclick="setMood('warnung')">warnung</span>
+            </div>
+          </div>
+        </div>
+        <!-- ANTIGRAVITY LIVE RING -->
+        <iframe class="ring-frame" id="ringFrame" src="/live-ring/ring.html" allow="microphone; autoplay" title="Antigravity Live Ring" style="display:none;"></iframe>
       </div>
+
       <div class="voice-status" id="orbLabel">Bereit für deine Eingabe</div>
-      <div class="muted" id="orbSub" style="max-width:520px;">Sprich direkt mit dem Live-Ring oder nutze die lokale 0€-Spracheingabe (Whisper + Piper).</div>
       <div class="voice-controls">
-        <button class="primary" id="btnLive" onclick="toggleLiveCall()">🎙 Lokal Live (0€)</button>
-        <button id="btnPtt" onclick="togglePtt()">Push-to-Talk</button>
-        <select id="voiceSel" title="Lokale Piper-Stimme">
-          <option value="de_DE-thorsten-high">Thorsten (DE)</option>
-          <option value="de_DE-kerstin-low">Kerstin (DE)</option>
-          <option value="de_DE-ramona-low">Ramona (DE)</option>
+        <button class="primary mini" id="btnLive" onclick="toggleLiveCall()">🎙 Live sprechen</button>
+        <button class="mini" id="btnPtt" onclick="togglePtt()">Push-to-Talk</button>
+        <select id="voiceSel" title="Stimme wählen (Neural Deutsch + Offline-Fallback)">
+          <option value="">Auto (Partner-Stimme)</option>
+          <option value="de-DE-SeraphinaMultilingualNeural">Seraphina (Gpee · Neural DE)</option>
+          <option value="de-DE-AmalaNeural">Amala (Neural DE)</option>
+          <option value="de-DE-FlorianMultilingualNeural">Florian (Claude · Neural DE)</option>
+          <option value="de-DE-ConradNeural">Conrad (Neural DE)</option>
+          <option value="de-DE-KillianNeural">Killian (Antigravity · Neural DE)</option>
+          <option value="de_DE-thorsten-high">Thorsten (Offline Piper)</option>
+          <option value="de_DE-ramona-low">Ramona (Offline Piper)</option>
         </select>
-        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--on-surface-muted);cursor:pointer;">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--on-surface-muted);cursor:pointer;">
           <input type="checkbox" id="chkTts" checked> Ton
         </label>
-        <button class="subtle" onclick="openTerminal()">⌘ Terminal</button>
-        <a href="/live-ring/ring.html" target="_blank" style="font-size:12.5px;padding:7px 11px;border:1px solid var(--border-subtle);border-radius:12px;">↗ Ring Solo</a>
+        <button class="subtle mini" onclick="openTerminal()">⌘ Terminal</button>
+        <a href="/live-ring/ring.html" target="_blank" style="font-size:12px;padding:5px 9px;border:1px solid var(--border-subtle);border-radius:10px;">↗ Ring</a>
       </div>
     </section>
 
     <section class="card">
       <div class="card-head">
         <div>
-          <div class="kicker">Direkter Austausch</div>
-          <h2>Central-Chat</h2>
+          <div class="kicker" id="chatContextBadge">OS-Wissen · alle 3 Partner identisch</div>
+          <h2>Chat mit <span id="chatPartnerName">Claude</span></h2>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
           <span class="badge" id="chatStatus">bereit</span>
-          <button class="subtle mini" onclick="resetChat()">Neu starten</button>
+          <button class="subtle mini" onclick="resetPartnerChat()">Ansicht leeren</button>
         </div>
       </div>
       <div class="chat-log" id="chatLog"></div>
       <form class="chat-form" onsubmit="sendChat(event)">
-        <input id="chatInput" placeholder="Frage stellen oder Auftrag geben…" autocomplete="off">
+        <input id="chatInput" placeholder="Mit Claude sprechen oder Auftrag geben…" autocomplete="off">
         <button type="submit" class="primary">Senden</button>
       </form>
     </section>
-
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker">Zentrale Knöpfe</div>
-          <h2>Schnell-Aktionen (<span id="knoepfeModeLabel">Claude</span>)</h2>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button class="primary mini" onclick="openActionModal()">+ Neuer Knopf</button>
-        </div>
-      </div>
-
-      <!-- LANDING PAGE WIZARD -->
-      <div class="wizard-box" id="wizardBox">
-        <div class="card-head">
-          <div>
-            <div class="kicker" id="wizKicker">Landing-Page Assistent</div>
-            <div style="font-weight:600;font-size:15px;" id="wizQuestion">—</div>
-          </div>
-          <button class="subtle mini" onclick="cancelWizard()">✕ Abbrechen</button>
-        </div>
-        <div class="wiz-summary" id="wizSummary" style="display:none;"></div>
-        <div id="wizInputRow" style="display:flex;gap:8px;">
-          <input id="wizInput" placeholder="Antwort eingeben…" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitWizardStep();}">
-          <button class="primary mini" onclick="submitWizardStep()">Weiter</button>
-        </div>
-        <div id="wizConfirmRow" style="display:none;gap:8px;justify-content:flex-end;">
-          <button class="subtle mini" onclick="cancelWizard()">Abbrechen</button>
-          <button class="primary mini" onclick="confirmLandingPage()">✓ Jetzt bauen lassen (VPS)</button>
-        </div>
-      </div>
-
-      <div class="actions-grid" id="actionsGrid">
-        <!-- GETEILTER LANDING-PAGE-BUTTON -->
-        <div class="split-action">
-          <div class="split-head">Landing-Page</div>
-          <div class="split-halves">
-            <button class="split-btn" onclick="startLandingWizard('text')" title="Landing-Page per Eingabefeld">
-              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-              <span>Eingabefeld</span>
-            </button>
-            <div class="split-divider"></div>
-            <button class="split-btn" onclick="startLandingWizard('voice')" title="Landing-Page per Stimme (Frage-Antwort)">
-              <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/><path d="M17 8.5a3.5 3.5 0 0 1 0 5"/><path d="M19.5 6a7 7 0 0 1 0 10"/></svg>
-              <span>Per Stimme</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
   </div>
 
-  <!-- RECHTS: TAGESFOKUS (CREAM), SERVER-ZUSTAND, PLÄNE & AKTIVITÄT -->
+  <!-- RECHTS: INTERAKTIVE ENTSCHEIDUNGS-, INFORMATIONS- & BEDIENANZEIGE + WHITEBOARD + SYSTEM -->
   <div class="stack">
-    <section class="card cream">
-      <div class="card-head">
-        <div>
-          <div class="kicker">Tagesfokus</div>
-          <h2>Was heute wichtig ist</h2>
-        </div>
-        <span class="muted" id="heuteCount">0 Punkte</span>
-      </div>
-      <div class="list" id="dirList"></div>
-      <form style="display:flex;gap:8px;" onsubmit="addDirective(event)">
-        <input id="dirInp" placeholder="+ Neue Direktive für heute…" style="flex:1;padding:7px 11px;font-size:13px;">
-        <button type="submit" class="primary mini">+</button>
-      </form>
-      <div class="list" id="heuteList"></div>
-    </section>
+    <div class="right-tabs">
+      <button class="rtab active" id="rtDec" onclick="setRightTab('dec')">✦ Was steht an?</button>
+      <button class="rtab" id="rtWb" onclick="setRightTab('wb')">✎ Whiteboard</button>
+      <button class="rtab" id="rtSys" onclick="setRightTab('sys')">⚙ System &amp; Aktionen</button>
+    </div>
 
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker">Server-Zustand · Verbund</div>
-          <h2>Rechner &amp; Auslastung</h2>
-        </div>
-        <span class="badge" id="vitalsSummary">live</span>
-      </div>
-      <div class="srv-list">
-        <div class="srv-box">
-          <div class="srv-top">
-            <span class="srv-name"><i class="srv-dot"></i>VPS SASCHA-KRUSS</span>
-            <span class="muted" id="vpsSub">6 Kerne</span>
+    <!-- REITER 1: WAS STEHT AN? (CHAMPAGNER-CREME ENTSCHEIDUNGSKARTEN + AGENT-EIGENE VIEW) -->
+    <div class="rpane active" id="paneDec">
+      <section class="card cream">
+        <div class="card-head">
+          <div>
+            <div class="kicker">Entscheidungsbereit · Minimaler Aufwand</div>
+            <h2>Was steht an?</h2>
           </div>
-          <div class="srv-bars">
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span><span id="vpsLoad">—</span></div><div class="srv-stat-val" id="vpsCpu">—%</div><div class="srv-bar-track"><i id="vpsCpuB" style="width:0%"></i></div></div>
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span><span>16G</span></div><div class="srv-stat-val" id="vpsRam">—%</div><div class="srv-bar-track"><i id="vpsRamB" style="width:0%"></i></div></div>
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span><span>SSD</span></div><div class="srv-stat-val" id="vpsDisk">—%</div><div class="srv-bar-track"><i id="vpsDiskB" style="width:0%"></i></div></div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="muted" id="decCount">0 offen</span>
+            <button class="subtle mini" id="btnToggleDone" onclick="toggleShowDone()">Erledigte</button>
+            <button class="primary mini" onclick="openDecisionModal()">+ Thema</button>
           </div>
-          <svg class="srv-spark" id="sparkVps" viewBox="0 0 260 20" preserveAspectRatio="none"></svg>
         </div>
+        <div class="list" id="decisionList"></div>
+      </section>
 
-        <div class="srv-box">
-          <div class="srv-top">
-            <span class="srv-name"><i class="srv-dot"></i>HOMESERVER</span>
-            <span class="muted" id="homeSub">4 Kerne</span>
+      <!-- AGENTEN-EIGENE SELBSTOPTIMIERBARE LIVE-ANZEIGE (STRENG ISOLIERT) -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="kicker">Isolierte Live-Anzeige · nur <span id="viewOwnerLbl">Claude</span> darf ändern</div>
+            <h2 id="agentViewTitle">Visuelle Arbeitsfläche</h2>
           </div>
-          <div class="srv-bars">
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span><span id="homeLoad">—</span></div><div class="srv-stat-val" id="homeCpu">—%</div><div class="srv-bar-track"><i id="homeCpuB" style="width:0%"></i></div></div>
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span><span>15G</span></div><div class="srv-stat-val" id="homeRam">—%</div><div class="srv-bar-track"><i id="homeRamB" style="width:0%"></i></div></div>
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span><span>687G</span></div><div class="srv-stat-val" id="homeDisk">—%</div><div class="srv-bar-track"><i id="homeDiskB" style="width:0%"></i></div></div>
-          </div>
-          <svg class="srv-spark" id="sparkHome" viewBox="0 0 260 20" preserveAspectRatio="none"></svg>
+          <span class="badge" id="agentViewUpdated">bereit</span>
         </div>
+        <div class="list" id="agentViewBlocks">
+          <div class="muted">Während eines Gesprächs blendet <strong id="viewOwnerInline">Claude</strong> hier automatisch Fakten, Tabellen, Bilder oder Bedien-Karten ein.</div>
+        </div>
+      </section>
+    </div>
 
-        <div class="srv-box">
-          <div class="srv-top">
-            <span class="srv-name"><i class="srv-dot"></i>ANNKON GPU</span>
-            <span class="muted" id="annSub">2× RTX</span>
+    <!-- REITER 2: INTERAKTIVES EXCALIDRAW-WHITEBOARD -->
+    <div class="rpane" id="paneWb">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="kicker">Excalidraw-Format · Sascha + alle 3 Agenten</div>
+            <h2>Interaktives Whiteboard</h2>
           </div>
-          <div class="srv-bars cols-4">
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span></div><div class="srv-stat-val" id="annCpu">—%</div><div class="srv-bar-track"><i id="annCpuB" style="width:0%"></i></div></div>
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>GPU</span><span id="annGpuTemp">—</span></div><div class="srv-stat-val" id="annGpu">—%</div><div class="srv-bar-track"><i id="annGpuB" style="width:0%"></i></div></div>
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span></div><div class="srv-stat-val" id="annRam">—%</div><div class="srv-bar-track"><i id="annRamB" style="width:0%"></i></div></div>
-            <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span></div><div class="srv-stat-val" id="annDisk">—%</div><div class="srv-bar-track"><i id="annDiskB" style="width:0%"></i></div></div>
+          <button class="primary mini" onclick="askAgentOnBoard()">🤖 <span id="wbPartnerName">Claude</span> ergänzt Board</button>
+        </div>
+        <div class="wb-bar">
+          <button class="subtle mini wb-tool" data-tool="select" onclick="wb.setTool('select')">↖ Schieben</button>
+          <button class="subtle mini wb-tool active" data-tool="rectangle" onclick="wb.setTool('rectangle')">▭ Box</button>
+          <button class="subtle mini wb-tool" data-tool="ellipse" onclick="wb.setTool('ellipse')">◯ Kreis</button>
+          <button class="subtle mini wb-tool" data-tool="arrow" onclick="wb.setTool('arrow')">→ Pfeil</button>
+          <button class="subtle mini wb-tool" data-tool="freedraw" onclick="wb.setTool('freedraw')">✎ Stift</button>
+          <button class="subtle mini wb-tool" data-tool="text" onclick="wb.setTool('text')">T Text</button>
+          <button class="wb-color active" data-color="#d4af37" style="background:#d4af37;" onclick="wb.setColor('#d4af37')"></button>
+          <button class="wb-color" data-color="#e07a5f" style="background:#e07a5f;" onclick="wb.setColor('#e07a5f')"></button>
+          <button class="wb-color" data-color="#9fd3b4" style="background:#9fd3b4;" onclick="wb.setColor('#9fd3b4')"></button>
+          <button class="wb-color" data-color="#7dd3fc" style="background:#7dd3fc;" onclick="wb.setColor('#7dd3fc')"></button>
+          <button class="subtle mini" onclick="wb.undo()">↶</button>
+          <button class="subtle mini" onclick="wb.deleteSelected()">🗑</button>
+          <button class="subtle mini" onclick="wb.exportJson()">⬇ .excalidraw</button>
+        </div>
+        <canvas id="wbCanvas" width="760" height="460"></canvas>
+        <div class="muted" style="font-size:12px;">Tipp: Doppelklick auf eine Box zum Beschriften · Änderungen werden automatisch ins aktive Projekt gespeichert, damit alle 3 Agenten das Board sehen.</div>
+      </section>
+    </div>
+
+    <!-- REITER 3: SYSTEM, PLÄNE & SCHNELL-AKTIONEN (INKL. LANDING-PAGE-BUTTON) -->
+    <div class="rpane" id="paneSys">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="kicker">Zentrale Knöpfe</div>
+            <h2>Schnell-Aktionen</h2>
           </div>
-          <div class="muted" id="annGpuDetail" style="font-size:11.5px;"></div>
-          <svg class="srv-spark" id="sparkAnnkon" viewBox="0 0 260 20" preserveAspectRatio="none"></svg>
+          <button class="primary mini" onclick="openActionModal()">+ Neuer Knopf</button>
         </div>
-      </div>
-    </section>
+        <div class="wizard-box" id="wizardBox">
+          <div class="card-head">
+            <div>
+              <div class="kicker" id="wizKicker">Landing-Page Assistent</div>
+              <div style="font-weight:600;font-size:14.5px;" id="wizQuestion">—</div>
+            </div>
+            <button class="subtle mini" onclick="cancelWizard()">✕</button>
+          </div>
+          <div class="wiz-summary" id="wizSummary" style="display:none;"></div>
+          <div id="wizInputRow" style="display:flex;gap:8px;">
+            <input id="wizInput" placeholder="Antwort eingeben…" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitWizardStep();}">
+            <button class="primary mini" onclick="submitWizardStep()">Weiter</button>
+          </div>
+          <div id="wizConfirmRow" style="display:none;gap:8px;justify-content:flex-end;">
+            <button class="subtle mini" onclick="cancelWizard()">Abbrechen</button>
+            <button class="primary mini" onclick="confirmLandingPage()">✓ Jetzt bauen lassen (VPS)</button>
+          </div>
+        </div>
+        <div class="actions-grid" id="actionsGrid">
+          <div class="split-action">
+            <div class="split-head">Landing-Page</div>
+            <div class="split-halves">
+              <button class="split-btn" onclick="startLandingWizard('text')">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                <span>Eingabefeld</span>
+              </button>
+              <div class="split-divider"></div>
+              <button class="split-btn" onclick="startLandingWizard('voice')">
+                <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 20v-1a6 6 0 0 1 12 0v1"/><path d="M17 8.5a3.5 3.5 0 0 1 0 5"/><path d="M19.5 6a7 7 0 0 1 0 10"/></svg>
+                <span>Per Stimme</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker">Projektfortschritt</div>
-          <h2>Aktive Auftrags-Pläne</h2>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <div class="kicker">Server-Zustand · Verbund</div>
+            <h2>Rechner &amp; Auslastung</h2>
+          </div>
+          <span class="badge" id="vitalsSummary">live</span>
         </div>
-        <span class="badge" id="planCount">0</span>
-      </div>
-      <div class="list" id="planList"></div>
-    </section>
+        <div class="srv-list">
+          <div class="srv-box">
+            <div class="srv-top"><span>VPS SASCHA-KRUSS</span><span class="muted" id="vpsSub">6 Kerne</span></div>
+            <div class="srv-bars">
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span><span id="vpsLoad">—</span></div><div class="srv-stat-val" id="vpsCpu">—%</div><div class="srv-bar-track"><i id="vpsCpuB" style="width:0%"></i></div></div>
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span><span>16G</span></div><div class="srv-stat-val" id="vpsRam">—%</div><div class="srv-bar-track"><i id="vpsRamB" style="width:0%"></i></div></div>
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span><span>SSD</span></div><div class="srv-stat-val" id="vpsDisk">—%</div><div class="srv-bar-track"><i id="vpsDiskB" style="width:0%"></i></div></div>
+            </div>
+            <svg class="srv-spark" id="sparkVps" viewBox="0 0 260 18" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="srv-box">
+            <div class="srv-top"><span>HOMESERVER</span><span class="muted" id="homeSub">4 Kerne</span></div>
+            <div class="srv-bars">
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span><span id="homeLoad">—</span></div><div class="srv-stat-val" id="homeCpu">—%</div><div class="srv-bar-track"><i id="homeCpuB" style="width:0%"></i></div></div>
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span><span>15G</span></div><div class="srv-stat-val" id="homeRam">—%</div><div class="srv-bar-track"><i id="homeRamB" style="width:0%"></i></div></div>
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span><span>687G</span></div><div class="srv-stat-val" id="homeDisk">—%</div><div class="srv-bar-track"><i id="homeDiskB" style="width:0%"></i></div></div>
+            </div>
+            <svg class="srv-spark" id="sparkHome" viewBox="0 0 260 18" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="srv-box">
+            <div class="srv-top"><span>ANNKON GPU</span><span class="muted">2× RTX</span></div>
+            <div class="srv-bars cols-4">
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>CPU</span></div><div class="srv-stat-val" id="annCpu">—%</div><div class="srv-bar-track"><i id="annCpuB" style="width:0%"></i></div></div>
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>GPU</span><span id="annGpuTemp">—</span></div><div class="srv-stat-val" id="annGpu">—%</div><div class="srv-bar-track"><i id="annGpuB" style="width:0%"></i></div></div>
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>RAM</span></div><div class="srv-stat-val" id="annRam">—%</div><div class="srv-bar-track"><i id="annRamB" style="width:0%"></i></div></div>
+              <div class="srv-stat"><div class="srv-stat-lbl"><span>DISK</span></div><div class="srv-stat-val" id="annDisk">—%</div><div class="srv-bar-track"><i id="annDiskB" style="width:0%"></i></div></div>
+            </div>
+            <div class="muted" id="annGpuDetail" style="font-size:11px;"></div>
+            <svg class="srv-spark" id="sparkAnnkon" viewBox="0 0 260 18" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </section>
 
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <div class="kicker">Letzte Ereignisse</div>
-          <h2>Was zuletzt passiert ist</h2>
+      <section class="card">
+        <div class="card-head">
+          <div><div class="kicker">Second Brain</div><h2>Aktive Auftrags-Pläne</h2></div>
+          <span class="badge" id="planCount">0</span>
         </div>
-        <span class="badge" id="aktCount">0</span>
-      </div>
-      <div class="list" id="aktList"></div>
-    </section>
+        <div class="list" id="planList"></div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -483,15 +609,45 @@
   <iframe id="termFrame" src="about:blank"></iframe>
 </div>
 
+<!-- NEUES PROJEKT / SESSION MODAL -->
+<div class="modal-bg" id="projectModal">
+  <div class="modal">
+    <div><div class="kicker">Neue Projekt-Session</div><h2 style="font-size:22px;">Plan / Thema anlegen</h2></div>
+    <label>Projekt- oder Plantitel<input id="pTitel" maxlength="80" placeholder="z. B. Website-Relaunch oder Steuern"></label>
+    <label>Wissens-Sichtbarkeit
+      <select id="pScope">
+        <option value="shared">🌐 OS-Wissen (alle 3 Partner teilen denselben Kontext)</option>
+        <option value="private">🔒 Privat (nur aktiver Partner — ohne die anderen Agenten)</option>
+      </select>
+    </label>
+    <label>Kurzbeschreibung / Plan (optional)<textarea id="pPlan" rows="3" placeholder="Ziel, Fakten oder offene Punkte…"></textarea></label>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="subtle" onclick="closeProjectModal()">Abbrechen</button>
+      <button class="primary" onclick="createProject()">Anlegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEUE ENTSCHEIDUNG / THEMA MODAL -->
+<div class="modal-bg" id="decisionModal">
+  <div class="modal">
+    <div><div class="kicker">Was steht an?</div><h2 style="font-size:22px;">Neues Thema / Entscheidung</h2></div>
+    <label>Titel / Frage<input id="dTitel" maxlength="120" placeholder="Was soll entschieden oder erledigt werden?"></label>
+    <label>Kurze Fakten (eine pro Zeile)<textarea id="dFakten" rows="2" placeholder="Fakt 1&#10;Fakt 2"></textarea></label>
+    <label>Lösungsvorschlag<input id="dVorschlag" maxlength="220" placeholder="Empfohlene Lösung in einem Satz"></label>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="subtle" onclick="closeDecisionModal()">Abbrechen</button>
+      <button class="primary" onclick="saveDecision()">Speichern</button>
+    </div>
+  </div>
+</div>
+
 <!-- NEUER KNOPF MODAL -->
 <div class="modal-bg" id="actionModal">
   <div class="modal">
-    <div>
-      <div class="kicker">Schnell-Aktion</div>
-      <h2 style="font-size:22px;">Neuer Knopf</h2>
-    </div>
-    <label>Titel<input id="actTitle" maxlength="60" placeholder="z. B. Morgen-Briefing"></label>
-    <label>Auftrag / Prompt<textarea id="actPrompt" rows="4" placeholder="Was soll der Agent tun?"></textarea></label>
+    <div><div class="kicker">Schnell-Aktion</div><h2 style="font-size:22px;">Neuer Knopf</h2></div>
+    <label>Titel<input id="actTitle" maxlength="60"></label>
+    <label>Auftrag / Prompt<textarea id="actPrompt" rows="4"></textarea></label>
     <div style="display:flex;justify-content:flex-end;gap:10px;">
       <button class="subtle" onclick="closeActionModal()">Abbrechen</button>
       <button class="primary" onclick="saveAction()">Speichern</button>
@@ -505,7 +661,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 6px;">
       <div>
         <span class="kicker">FCC Admin · Modelle &amp; Provider</span>
-        <span class="muted" style="margin-left:10px;font-size:12px;">Claude · Codex · Antigravity getrennt konfigurierbar</span>
+        <span class="muted" style="margin-left:10px;font-size:12px;">Claude · Gpee (Codex) · Antigravity getrennt konfigurierbar</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <a href="/admin" target="_blank" style="font-size:12.5px;">↗ Neuer Tab</a>
@@ -518,8 +674,14 @@
 
 <div class="toast" id="toast"><span id="toastText"></span></div>
 
+<script src="/whiteboard.js"></script>
 <script>
-let currentMode = localStorage.getItem("claude_os_mode") || "claude";
+let currentPartner = localStorage.getItem("claude_os_partner") || "claude";
+let currentProject = localStorage.getItem("claude_os_project") || "allgemein";
+let currentMood = "bereit";
+let currentMeta = null;
+let showDoneDecisions = false;
+let projectsList = [];
 let actionsCache = [];
 let chatBusy = false;
 let currentAudio = null;
@@ -533,8 +695,8 @@ let analyser = null;
 let vadTimer = null;
 let speechActive = false;
 let silenceSince = 0;
+let wb = null;
 
-// Landingpage Wizard state (matches server.py /api/landingpage/start)
 const LP_STEPS = [
   { key: "name", q: "Für welches Unternehmen oder Projekt soll die Landing-Page sein?" },
   { key: "zweck", q: "Was ist das Hauptziel der Seite (z. B. Termin buchen, Anfrage, Produktverkauf)?" },
@@ -542,12 +704,14 @@ const LP_STEPS = [
   { key: "angebot", q: "Was ist das konkrete Hauptangebot?" },
   { key: "marke", q: "Welcher Stil oder welche Wunschfarben passen (oder 'Agent schlägt vor')?" }
 ];
-let wizMode = null;
-let wizIdx = 0;
-let wizAnswers = {};
+let wizMode = null, wizIdx = 0, wizAnswers = {};
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function partnerLabel(p) {
+  return p === "gpee" ? "Gpee" : p === "antigravity" ? "Antigravity" : "Claude";
 }
 
 function showToast(msg) {
@@ -555,266 +719,290 @@ function showToast(msg) {
   const t = document.getElementById("toast");
   t.classList.add("show");
   clearTimeout(window._tt);
-  window._tt = setTimeout(() => t.classList.remove("show"), 4500);
+  window._tt = setTimeout(() => t.classList.remove("show"), 4200);
 }
 
-function setMode(mode) {
-  currentMode = mode;
-  localStorage.setItem("claude_os_mode", mode);
-  document.getElementById("mClaude").classList.toggle("active", mode === "claude");
-  document.getElementById("mCodex").classList.toggle("active", mode === "codex");
-  document.getElementById("mAntigravity").classList.toggle("active", mode === "antigravity");
-  const label = mode === "codex" ? "Codex" : mode === "antigravity" ? "Antigravity" : "Claude";
-  document.getElementById("knoepfeModeLabel").textContent = label;
+function updateGlowBar(state) {
+  const bar = document.getElementById("topGlowBar");
+  bar.className = `partner-${currentPartner} state-${state || currentMood || "bereit"}`;
+}
+
+function setMood(mood) {
+  currentMood = mood || "bereit";
+  updateGlowBar(currentMood);
+  document.getElementById("moodBadge").textContent = "STIMMUNG: " + currentMood.replace("_", " ").toUpperCase();
+  document.querySelectorAll(".mood-dot").forEach(el => {
+    el.classList.toggle("active", el.getAttribute("onclick") === `setMood('${currentMood}')`);
+  });
+  if (currentPartner === "claude" || currentPartner === "gpee") {
+    const img = document.getElementById("avatarImg");
+    const nextSrc = `/avatars/${currentPartner}/${currentMood}.jpg`;
+    if (!img.src.endsWith(nextSrc)) {
+      img.style.opacity = "0.35";
+      setTimeout(() => { img.src = nextSrc; img.onload = () => { img.style.opacity = "1"; }; }, 90);
+    }
+  }
+}
+
+async function setPartner(p) {
+  currentPartner = p;
+  localStorage.setItem("claude_os_partner", p);
+  document.getElementById("mClaude").classList.toggle("active", p === "claude");
+  document.getElementById("mGpee").classList.toggle("active", p === "gpee");
+  document.getElementById("mAntigravity").classList.toggle("active", p === "antigravity");
+
+  const lbl = partnerLabel(p);
+  document.getElementById("chatPartnerName").textContent = lbl;
+  document.getElementById("viewOwnerLbl").textContent = lbl;
+  document.getElementById("viewOwnerInline").textContent = lbl;
+  document.getElementById("wbPartnerName").textContent = lbl;
+  document.getElementById("chatInput").placeholder = `Mit ${lbl} sprechen oder Auftrag geben…`;
+
+  const av = document.getElementById("avatarStage");
+  const rf = document.getElementById("ringFrame");
+  if (p === "antigravity") {
+    av.classList.remove("active");
+    rf.style.display = "block";
+    document.getElementById("stageKicker").textContent = "Antigravity · Live Ring (Gemini Live)";
+  } else {
+    rf.style.display = "none";
+    av.classList.add("active");
+    document.getElementById("stageKicker").textContent = p === "gpee"
+      ? "Gpee · Schaltzentrale (fotorealistischer Avatar)"
+      : "Claude · Realistische Umgebung";
+    setMood(currentMood);
+  }
+  updateGlowBar(currentMood);
+  await loadProjects();
+  await loadProjectState();
+}
+
+function setRightTab(tab) {
+  document.getElementById("rtDec").classList.toggle("active", tab === "dec");
+  document.getElementById("rtWb").classList.toggle("active", tab === "wb");
+  document.getElementById("rtSys").classList.toggle("active", tab === "sys");
+  document.getElementById("paneDec").classList.toggle("active", tab === "dec");
+  document.getElementById("paneWb").classList.toggle("active", tab === "wb");
+  document.getElementById("paneSys").classList.toggle("active", tab === "sys");
+  if (tab === "wb" && wb) wb.render();
 }
 
 async function apiGet(p) {
   const r = await fetch(p);
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  return r.json();
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.fehler || ("HTTP " + r.status));
+  return d;
 }
-
 async function apiPost(p, body) {
   const r = await fetch(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  return r.json();
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.fehler || ("HTTP " + r.status));
+  return d;
 }
 
-// SPARKLINES (EDITORIAL GOLD)
-function drawSpark(id, arr) {
-  const svg = document.getElementById(id);
-  if (!svg || !arr || arr.length < 2) return;
-  const w = 260, h = 20, max = 100;
-  const pts = arr.map((v, i) => {
-    const x = (i / (arr.length - 1)) * w;
-    const y = h - Math.max(2, Math.min(h - 2, (Number(v) || 0) / max * (h - 4) + 2));
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-  const last = pts[pts.length - 1].split(",");
-  svg.innerHTML = `<polyline fill="none" stroke="#d4af37" stroke-width="1.5" stroke-opacity="0.85" points="${pts.join(" ")}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="#e6c978"/>`;
+// PROJECTS (OS-WISSEN & PRIVATE THEMEN)
+async function loadProjects() {
+  try {
+    const d = await apiGet(`/api/projects?partner=${encodeURIComponent(currentPartner)}`);
+    projectsList = d.projects || [];
+    const sel = document.getElementById("projSelect");
+    if (!projectsList.some(x => x.slug === currentProject)) {
+      currentProject = projectsList.length ? projectsList[0].slug : "allgemein";
+      localStorage.setItem("claude_os_project", currentProject);
+    }
+    sel.innerHTML = projectsList.map(p => {
+      const icon = p.scope === "private" ? "🔒 " : "🌐 ";
+      const badge = p.open_count ? ` (${p.open_count})` : "";
+      return `<option value="${esc(p.slug)}" ${p.slug === currentProject ? "selected" : ""}>${icon}${esc(p.titel)}${badge}</option>`;
+    }).join("");
+  } catch {}
 }
 
-function setBar(valId, barId, pct) {
-  const n = (pct == null || isNaN(pct)) ? null : Math.round(Number(pct));
-  document.getElementById(valId).textContent = n == null ? "—%" : n + "%";
-  document.getElementById(barId).style.width = n == null ? "0%" : Math.max(0, Math.min(100, n)) + "%";
+async function switchProject(slug) {
+  currentProject = slug;
+  localStorage.setItem("claude_os_project", slug);
+  await loadProjectState();
 }
 
-function renderDirectives(items) {
-  const openCount = (items || []).filter(x => !x.done).length;
-  document.getElementById("dirList").innerHTML = (items || []).map(it => `
-    <div class="row-item dir-row ${it.done ? "done" : ""}" onclick="toggleDirective('${esc(it.id)}')">
-      <span class="dir-box">${it.done ? "✓" : ""}</span>
-      <span class="dir-txt" style="flex:1;font-size:13.5px;font-weight:500;">${esc(it.text)}</span>
-    </div>
-  `).join("") || `<div class="muted">Noch keine Direktiven angelegt.</div>`;
-  return openCount;
+function openProjectModal() {
+  document.getElementById("pTitel").value = "";
+  document.getElementById("pPlan").value = "";
+  document.getElementById("pScope").value = "shared";
+  document.getElementById("projectModal").classList.add("open");
+}
+function closeProjectModal() { document.getElementById("projectModal").classList.remove("open"); }
+
+async function createProject() {
+  const titel = document.getElementById("pTitel").value.trim();
+  if (!titel) return showToast("Bitte einen Titel angeben.");
+  const scope = document.getElementById("pScope").value;
+  try {
+    const res = await apiPost("/api/projects/create", {
+      titel,
+      scope,
+      owner: scope === "private" ? currentPartner : null,
+      plan_text: document.getElementById("pPlan").value.trim()
+    });
+    closeProjectModal();
+    currentProject = res.project.slug;
+    localStorage.setItem("claude_os_project", currentProject);
+    await loadProjects();
+    await loadProjectState();
+    showToast(`Projekt „${res.project.titel}“ angelegt.`);
+  } catch (e) { showToast(e.message); }
 }
 
-function renderChatHistory(list) {
+async function toggleProjectScope() {
+  if (!currentMeta || currentMeta.slug === "allgemein") return showToast("„Betriebssystem · Allgemein“ bleibt immer gemeinsames OS-Wissen.");
+  const nextScope = currentMeta.scope === "private" ? "shared" : "private";
+  try {
+    await apiPost(`/api/projects/${encodeURIComponent(currentProject)}/scope`, {
+      scope: nextScope,
+      owner: nextScope === "private" ? currentPartner : null
+    });
+    await loadProjects();
+    await loadProjectState();
+    showToast(nextScope === "private" ? `Privat geschaltet (nur ${partnerLabel(currentPartner)}).` : "Auf gemeinsames OS-Wissen (alle 3) gestellt.");
+  } catch (e) { showToast(e.message); }
+}
+
+async function loadProjectState() {
+  try {
+    const d = await apiGet(`/api/projects/${encodeURIComponent(currentProject)}/state?partner=${encodeURIComponent(currentPartner)}`);
+    currentMeta = d.meta;
+    const isPriv = d.meta.scope === "private";
+    const sp = document.getElementById("scopePill");
+    sp.className = "scope-pill" + (isPriv ? " priv" : "");
+    sp.textContent = isPriv ? `🔒 Privat (${partnerLabel(d.meta.owner)})` : `🌐 OS-Wissen (${d.shared_count || 0})`;
+    document.getElementById("chatContextBadge").textContent = isPriv
+      ? `🔒 Privates Thema · nur ${partnerLabel(d.meta.owner)} (andere Agenten sehen nichts)`
+      : `🌐 Gemeinsames OS-Wissen · alle 3 Partner exakt identisch (${d.shared_count || 0} Einträge)`;
+
+    renderPartnerChat(d.chat || []);
+    renderDecisions(d.decisions || []);
+    renderAgentView(d.view || {});
+    if (wb) wb.load(d.board || { elements: [] });
+  } catch (e) {
+    showToast(e.message);
+  }
+}
+
+// DECISIONS ("WAS STEHT AN?")
+function toggleShowDone() {
+  showDoneDecisions = !showDoneDecisions;
+  document.getElementById("btnToggleDone").textContent = showDoneDecisions ? "Nur offene" : "Erledigte";
+  loadProjectState();
+}
+
+function renderDecisions(list) {
+  const open = list.filter(x => x.status !== "erledigt");
+  document.getElementById("decCount").textContent = `${open.length} offen`;
+  const shown = showDoneDecisions ? list : open;
+  const el = document.getElementById("decisionList");
+  if (!shown.length) {
+    el.innerHTML = `<div class="muted">Alles erledigt — keine offenen Entscheidungen in diesem Projekt.</div>`;
+    return;
+  }
+  el.innerHTML = shown.map(d => {
+    const isDone = d.status === "erledigt";
+    const facts = (d.fakten || []).length ? `<ul class="dec-facts">${d.fakten.map(f => `<li>${esc(f)}</li>`).join("")}</ul>` : "";
+    const prop = d.vorschlag ? `<div class="dec-prop"><strong>Lösungsvorschlag:</strong> ${esc(d.vorschlag)}</div>` : "";
+    const btns = isDone
+      ? `<span class="muted" style="font-size:12px;">✓ Erledigt: ${esc(d.resolution || "")}</span> <button class="subtle mini" onclick="resolveDecision('${esc(d.id)}','reopen')">Wieder öffnen</button>`
+      : (d.optionen || []).map((o, idx) => `<button class="${idx === 0 ? "primary" : "subtle"} mini" onclick="resolveDecision('${esc(d.id)}','${esc(o.label)}')">${esc(o.label)}</button>`).join("")
+        + ` <button class="subtle mini" onclick="resolveDecision('${esc(d.id)}','Erledigt')">✓ Erledigt</button>`;
+    return `<div class="dec-card ${isDone ? "done" : ""}">
+      <div class="row-top"><span class="dec-title">${esc(d.titel)}</span><span class="badge">${esc((d.partner || "OS").toUpperCase())}</span></div>
+      ${facts}${prop}
+      <div class="dec-actions">${btns}</div>
+    </div>`;
+  }).join("");
+}
+
+async function resolveDecision(id, choice) {
+  try {
+    await apiPost(`/api/projects/${encodeURIComponent(currentProject)}/decisions/resolve`, { id, choice, partner: currentPartner });
+    showToast(choice === "reopen" ? "Thema wieder geöffnet." : `Entschieden: ${choice}`);
+    await loadProjects();
+    await loadProjectState();
+  } catch (e) { showToast(e.message); }
+}
+
+function openDecisionModal() {
+  document.getElementById("dTitel").value = "";
+  document.getElementById("dFakten").value = "";
+  document.getElementById("dVorschlag").value = "";
+  document.getElementById("decisionModal").classList.add("open");
+}
+function closeDecisionModal() { document.getElementById("decisionModal").classList.remove("open"); }
+
+async function saveDecision() {
+  const titel = document.getElementById("dTitel").value.trim();
+  if (!titel) return showToast("Titel fehlt.");
+  const fakten = document.getElementById("dFakten").value.split("\n").map(x => x.trim()).filter(Boolean);
+  const vorschlag = document.getElementById("dVorschlag").value.trim();
+  try {
+    await apiPost(`/api/projects/${encodeURIComponent(currentProject)}/decisions/add`, { partner: currentPartner, titel, fakten, vorschlag });
+    closeDecisionModal();
+    await loadProjects();
+    await loadProjectState();
+    showToast("Thema angelegt.");
+  } catch (e) { showToast(e.message); }
+}
+
+// AGENT SELF-OPTIMIZED ISOLATED VIEW RENDERER
+function renderAgentView(view) {
+  document.getElementById("agentViewTitle").textContent = view.headline || "Visuelle Arbeitsfläche";
+  document.getElementById("agentViewUpdated").textContent = (view.updated_at || "bereit").slice(11, 16) || "bereit";
+  const box = document.getElementById("agentViewBlocks");
+  const blocks = view.blocks || [];
+  if (!blocks.length) {
+    box.innerHTML = `<div class="muted">Während eines Gesprächs blendet <strong>${esc(partnerLabel(currentPartner))}</strong> hier automatisch Fakten, Tabellen, Bilder oder Bedien-Karten ein.</div>`;
+    return;
+  }
+  box.innerHTML = blocks.map(b => {
+    if (b.type === "media_panel" && b.url) {
+      return `<div class="view-block"><div class="view-block-title">${esc(b.title || "Ansicht")}</div><img src="${esc(b.url)}" style="width:100%;border-radius:10px;border:1px solid var(--border-subtle);"><div class="muted">${esc(b.caption || "")}</div></div>`;
+    }
+    if (b.type === "data_table" && Array.isArray(b.rows)) {
+      const cols = b.columns || [];
+      return `<div class="view-block"><div class="view-block-title">${esc(b.title || "Daten")}</div><table class="view-table"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+    if (b.type === "action_bar" && Array.isArray(b.actions)) {
+      return `<div class="view-block"><div class="view-block-title">${esc(b.title || "Direkt-Aktionen")}</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${b.actions.map(a => `<button class="primary mini" onclick="askPartner('${esc(a.prompt || a.label)}',false)">${esc(a.label)}</button>`).join("")}</div></div>`;
+    }
+    return `<div class="view-block"><div class="view-block-title">${esc(b.title || "Hinweis")}</div><div style="font-size:13.5px;white-space:pre-wrap;">${esc(b.body || b.text || "")}</div></div>`;
+  }).join("");
+}
+
+// PARTNER CHAT
+function renderPartnerChat(list) {
   const log = document.getElementById("chatLog");
   log.innerHTML = "";
-  if (!list || !list.length) {
-    log.innerHTML = `<div class="muted">Noch keine Nachrichten — sprich oder tippe los.</div>`;
+  if (!list.length) {
+    log.innerHTML = `<div class="muted">Noch keine Nachrichten mit ${esc(partnerLabel(currentPartner))} in diesem Projekt.</div>`;
     return;
   }
   for (const m of list) {
-    appendMsg(m.rolle === "sascha" ? "sascha" : "jarvis", m.text || "", m.tier ? ("JEV · T" + m.tier) : "Claude OS", m.zeit);
+    appendMsg(m.rolle === "sascha" ? "sascha" : "partner", m.text || "", m.rolle === "sascha" ? "Du" : partnerLabel(m.partner || currentPartner), m.zeit, m.mood);
   }
 }
 
-async function loadDashboard() {
-  try {
-    const d = await apiGet("/api/dashboard");
-    const v = d.vitals || {};
-    const vault = d.vault || {};
-    const amp = vault.ampeln || {};
-    const gr = amp.gruen || 0, ge = amp.gelb || 0, ro = amp.rot || 0;
-
-    const pv = document.getElementById("pillVoice");
-    pv.textContent = (v.whisper_ok && v.piper_ok) ? "● Voice OK" : "○ Voice aus";
-    pv.className = "status-pill " + ((v.whisper_ok && v.piper_ok) ? "ok" : "warn");
-
-    const pill = document.getElementById("pillAmpel");
-    pill.textContent = `Dienste: ${gr} OK · ${ro} Fehler`;
-    pill.className = "status-pill " + (ro > 0 ? "warn" : "ok");
-    const total = gr + ge + ro;
-    document.getElementById("vitalsSummary").textContent = total ? `${Math.round(gr / total * 100)}% grün` : "live";
-
-    const byId = {};
-    for (const r of (vault.rechner || [])) byId[r.id] = r;
-
-    // VPS
-    if (byId.vps) {
-      setBar("vpsCpu", "vpsCpuB", byId.vps.cpu_prozent);
-      setBar("vpsRam", "vpsRamB", byId.vps.ram_prozent);
-      setBar("vpsDisk", "vpsDiskB", byId.vps.platte_prozent);
-      if (byId.vps.last != null) document.getElementById("vpsLoad").textContent = String(byId.vps.last);
-      if (byId.vps.kerne) document.getElementById("vpsSub").textContent = byId.vps.kerne + " Kerne";
-    }
-    // Homeserver
-    const hs = byId.homeserver || {};
-    setBar("homeCpu", "homeCpuB", hs.cpu_prozent != null ? hs.cpu_prozent : Math.min(100, Math.round((parseFloat(v.last) || 0) * 25)));
-    setBar("homeRam", "homeRamB", v.ram_prozent != null ? v.ram_prozent : hs.ram_prozent);
-    setBar("homeDisk", "homeDiskB", v.platte_prozent != null ? v.platte_prozent : hs.platte_prozent);
-    if (v.last) document.getElementById("homeLoad").textContent = String(v.last);
-    // Annkon
-    if (byId.annkon) {
-      setBar("annCpu", "annCpuB", byId.annkon.cpu_prozent);
-      setBar("annRam", "annRamB", byId.annkon.ram_prozent);
-      setBar("annDisk", "annDiskB", byId.annkon.platte_prozent);
-    }
-    const gpus = vault.gpus || [];
-    if (gpus.length) {
-      const avgUtil = Math.round(gpus.reduce((a, g) => a + (g.util || 0), 0) / gpus.length);
-      const maxTemp = Math.max(...gpus.map(g => g.temp || 0));
-      setBar("annGpu", "annGpuB", avgUtil);
-      document.getElementById("annGpuTemp").textContent = maxTemp + "°C";
-      document.getElementById("annGpuDetail").textContent = gpus.map(g =>
-        `${(g.name || "GPU").replace("NVIDIA GeForce ", "")}: ${g.util}% · VRAM ${(g.vram_used / 1024).toFixed(1)}/${(g.vram_total / 1024).toFixed(0)}G`
-      ).join("  |  ");
-    }
-
-    const hist = d.vitals_history || {};
-    drawSpark("sparkVps", hist.vps);
-    drawSpark("sparkHome", hist.homeserver);
-    drawSpark("sparkAnnkon", hist.annkon);
-
-    // Directives + Morning-Bericht (Cream Card)
-    const openDirs = renderDirectives(d.directives || []);
-    const mPts = (vault.morning && vault.morning.punkte) ? vault.morning.punkte : [];
-    document.getElementById("heuteList").innerHTML = mPts.slice(0, 4).map(p =>
-      `<div class="row-item"><div class="row-title" style="font-size:13px;font-weight:500;">${esc(p)}</div></div>`
-    ).join("");
-    document.getElementById("heuteCount").textContent = `${openDirs + mPts.length} Punkte`;
-
-    // Skills / Aktionen
-    actionsCache = d.skills || [];
-    renderActions();
-
-    // Chat (only on first load or when idle)
-    if (!chatBusy && d.chat) renderChatHistory(d.chat);
-
-    // Pläne
-    const plaene = vault.plaene || [];
-    document.getElementById("planCount").textContent = plaene.length;
-    document.getElementById("planList").innerHTML = plaene.slice(0, 5).map(p => `
-      <div class="row-item">
-        <div class="row-top">
-          <span class="row-title">${esc(p.titel || p.id)}</span>
-          <span class="badge ${p.status === "fertig" ? "ok" : ""}">${esc(p.status || "läuft")}</span>
-        </div>
-        <div class="muted" style="font-size:12px;margin-top:2px;">✓ ${p.done || 0} · offen ${p.todo || 0}</div>
-      </div>
-    `).join("") || `<div class="muted">Keine aktiven Pläne.</div>`;
-
-    // Jobs / Letzte Ereignisse
-    const jobs = d.jobs || [];
-    document.getElementById("aktCount").textContent = jobs.length;
-    document.getElementById("aktList").innerHTML = jobs.slice(0, 5).map(j => `
-      <div class="row-item">
-        <div class="row-top">
-          <span class="row-title">${esc(j.titel || j.id)}</span>
-          <span class="badge ${j.status === "fertig" ? "ok" : ""}">${esc(j.status || "läuft")}</span>
-        </div>
-        <div class="muted" style="font-size:12px;margin-top:2px;">${esc(j.agent || "")} ${j.zeit ? "· " + esc(j.zeit) : ""}</div>
-      </div>
-    `).join("") || `<div class="muted">Noch keine gestarteten Aufträge.</div>`;
-  } catch (e) {
-    document.getElementById("pillAmpel").textContent = "Verbund —";
-  }
-}
-
-async function addDirective(ev) {
-  ev.preventDefault();
-  const inp = document.getElementById("dirInp");
-  const text = inp.value.trim();
-  if (!text) return;
-  inp.value = "";
-  try {
-    const res = await apiPost("/api/directives/save", { text });
-    if (res.directives) renderDirectives(res.directives);
-  } catch { showToast("Direktive konnte nicht gespeichert werden."); }
-}
-
-async function toggleDirective(id) {
-  try {
-    const res = await apiPost("/api/directives/toggle", { id });
-    if (res.directives) renderDirectives(res.directives);
-  } catch {}
-}
-
-function renderActions() {
-  const grid = document.getElementById("actionsGrid");
-  const splitEl = grid.querySelector(".split-action");
-  grid.innerHTML = "";
-  if (splitEl) grid.appendChild(splitEl);
-  for (const a of actionsCache) {
-    const tile = document.createElement("div");
-    tile.className = "action-tile";
-    tile.innerHTML = `
-      <div class="action-title">${esc(a.titel || a.title)}</div>
-      <div class="action-bar">
-        <button class="primary mini" onclick="runAction('${esc(a.id)}')">Starten</button>
-        <button class="subtle mini" onclick="deleteAction('${esc(a.id)}')" title="Löschen">🗑</button>
-      </div>`;
-    grid.appendChild(tile);
-  }
-}
-
-async function runAction(id) {
-  const a = actionsCache.find(x => x.id === id);
-  if (!a) return;
-  try {
-    await apiPost("/api/skills/run", { id, agent: currentMode });
-    showToast(`Gestartet (${currentMode}): ${a.titel}`);
-    setTimeout(loadDashboard, 1500);
-  } catch (e) { showToast("Start fehlgeschlagen: " + e.message); }
-}
-
-function openActionModal() {
-  document.getElementById("actTitle").value = "";
-  document.getElementById("actPrompt").value = "";
-  document.getElementById("actionModal").classList.add("open");
-}
-function closeActionModal() { document.getElementById("actionModal").classList.remove("open"); }
-
-async function saveAction() {
-  const titel = document.getElementById("actTitle").value.trim();
-  const prompt = document.getElementById("actPrompt").value.trim();
-  if (!titel || !prompt) return showToast("Bitte Titel und Auftrag angeben.");
-  try {
-    await apiPost("/api/skills/save", { titel, prompt, agent: currentMode });
-    closeActionModal();
-    showToast("Knopf gespeichert.");
-    loadDashboard();
-  } catch { showToast("Speichern fehlgeschlagen."); }
-}
-
-async function deleteAction(id) {
-  try {
-    await apiPost("/api/skills/delete", { id });
-    showToast("Knopf entfernt.");
-    loadDashboard();
-  } catch {}
-}
-
-// CHAT + JEV
-function appendMsg(role, text, meta, zeit) {
+function appendMsg(role, text, whoLabel, zeit, mood) {
   const log = document.getElementById("chatLog");
   if (log.children.length === 1 && log.firstElementChild.classList.contains("muted")) log.innerHTML = "";
   const div = document.createElement("div");
-  div.className = "msg " + (role === "sascha" ? "sascha" : "jarvis");
+  div.className = "msg " + (role === "sascha" ? "sascha" : "partner");
   const hd = document.createElement("div");
   hd.className = "msg-meta";
   const who = document.createElement("span");
-  who.textContent = (role === "sascha" ? "Du" : (meta || "Claude OS")) + " · " + (zeit || new Date().toTimeString().slice(0, 5));
+  who.textContent = `${whoLabel} · ${zeit || new Date().toTimeString().slice(0, 5)}${mood && role !== "sascha" ? " · " + mood : ""}`;
   hd.appendChild(who);
   if (role !== "sascha") {
     const spk = document.createElement("button");
     spk.className = "subtle mini";
     spk.textContent = "🔊";
-    spk.onclick = () => speakText(text);
+    spk.onclick = () => speakText(text, mood || "bereit");
     hd.appendChild(spk);
   }
   const body = document.createElement("div");
@@ -825,10 +1013,12 @@ function appendMsg(role, text, meta, zeit) {
   log.scrollTop = log.scrollHeight;
 }
 
-async function resetChat() {
-  try { await apiPost("/api/chat/reset", {}); } catch {}
-  document.getElementById("chatLog").innerHTML = `<div class="muted">Chat geleert.</div>`;
-  showToast("Chat zurückgesetzt.");
+async function resetPartnerChat() {
+  try {
+    await apiPost(`/api/projects/${encodeURIComponent(currentProject)}/chat/reset`, { partner: currentPartner });
+    await loadProjectState();
+    showToast("Chat-Ansicht geleert (OS-Wissen bleibt erhalten).");
+  } catch (e) { showToast(e.message); }
 }
 
 async function sendChat(ev) {
@@ -837,27 +1027,34 @@ async function sendChat(ev) {
   const text = inp.value.trim();
   if (!text) return;
   inp.value = "";
-  await askJev(text, false);
+  await askPartner(text, false);
 }
 
-async function askJev(text, fromVoice) {
+async function askPartner(text, fromVoice) {
   if (chatBusy) return showToast("Bitte kurz warten, Anfrage läuft…");
   chatBusy = true;
-  appendMsg("sascha", text);
+  appendMsg("sascha", text, "Du");
+  setMood("denkt");
   document.getElementById("chatStatus").textContent = "denkt…";
-  document.getElementById("orbLabel").textContent = "Antwort wird erstellt…";
+  document.getElementById("orbLabel").textContent = `${partnerLabel(currentPartner)} denkt nach…`;
   try {
-    const res = await apiPost("/api/jev", { text, agent: currentMode });
-    const reply = res.antwort || res.reply || res.text || "Keine Antwort erhalten.";
-    const tag = `${currentMode.toUpperCase()}${res.tier ? " · T" + res.tier : ""}`;
-    appendMsg("jarvis", reply, tag);
+    const res = await apiPost("/api/jev", { text, agent: currentPartner, project: currentProject });
+    const mood = res.mood || "bereit";
+    const reply = res.antwort || "Bereit.";
+    setMood(mood);
+    appendMsg("partner", reply, partnerLabel(currentPartner), null, mood);
     document.getElementById("chatStatus").textContent = "bereit";
     document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
+    if (res.view_updated || res.board_updated || res.decision_added) {
+      await loadProjectState();
+      await loadProjects();
+    }
     if (document.getElementById("chkTts").checked || fromVoice) {
-      await speakText(reply);
+      await speakText(reply, mood);
     }
   } catch (e) {
-    appendMsg("jarvis", "Fehler bei der Anfrage: " + e.message, "FEHLER");
+    setMood("warnung");
+    appendMsg("partner", "Fehler: " + e.message, "FEHLER");
     document.getElementById("chatStatus").textContent = "fehler";
     document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
   } finally {
@@ -865,31 +1062,36 @@ async function askJev(text, fromVoice) {
   }
 }
 
-// LOCAL PIPER TTS (0€)
-async function speakText(text) {
+async function askAgentOnBoard() {
+  await askPartner("Schau dir unser aktuelles Whiteboard an und ergänze 2 bis 3 sinnvolle strukturierte Boxen für unser Projekt über UI_UPDATE board_add.", false);
+}
+
+// EMOTIONAL GERMAN NEURAL TTS
+async function speakText(text, mood) {
   if (!text) return;
   try {
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    updateGlowBar("spricht");
     const voice = document.getElementById("voiceSel").value;
     const r = await fetch("/api/voice/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text.slice(0, 700), voice })
+      body: JSON.stringify({ text: text.slice(0, 750), partner: currentPartner, voice, mood: mood || currentMood })
     });
-    if (!r.ok) return;
+    if (!r.ok) { updateGlowBar(currentMood); return; }
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     await new Promise(resolve => {
       const a = new Audio(url);
       currentAudio = a;
-      a.onended = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
-      a.onerror = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
-      a.play().catch(() => resolve());
+      a.onended = () => { URL.revokeObjectURL(url); currentAudio = null; updateGlowBar(currentMood); resolve(); };
+      a.onerror = () => { URL.revokeObjectURL(url); currentAudio = null; updateGlowBar(currentMood); resolve(); };
+      a.play().catch(() => { updateGlowBar(currentMood); resolve(); });
     });
-  } catch {}
+  } catch { updateGlowBar(currentMood); }
 }
 
-// LOCAL WHISPER STT (0€)
+// LOCAL WHISPER STT + HANDS-FREE LIVE
 async function transcribeBlob(blob) {
   const r = await fetch("/api/voice/stt", { method: "POST", body: blob });
   if (!r.ok) throw new Error("STT HTTP " + r.status);
@@ -899,13 +1101,7 @@ async function transcribeBlob(blob) {
 
 async function togglePtt() {
   const btn = document.getElementById("btnPtt");
-  if (pttRecording && mediaRec) {
-    mediaRec.stop();
-    pttRecording = false;
-    btn.textContent = "Push-to-Talk";
-    btn.classList.remove("danger");
-    return;
-  }
+  if (pttRecording && mediaRec) { mediaRec.stop(); pttRecording = false; btn.textContent = "Push-to-Talk"; btn.classList.remove("danger"); return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     recChunks = [];
@@ -917,28 +1113,19 @@ async function togglePtt() {
       document.getElementById("orbLabel").textContent = "Transkribiere…";
       try {
         const txt = await transcribeBlob(blob);
-        if (txt) {
-          if (wizMode) handleWizardAnswer(txt);
-          else await askJev(txt, true);
-        } else {
-          document.getElementById("orbLabel").textContent = "Nichts erkannt";
-        }
-      } catch (e) {
-        showToast("STT Fehler: " + e.message);
-        document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
-      }
+        if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); }
+        else document.getElementById("orbLabel").textContent = "Nichts erkannt";
+      } catch (e) { showToast("STT Fehler: " + e.message); }
     };
     mediaRec.start();
     pttRecording = true;
     btn.textContent = "⏹ Stoppen";
     btn.classList.add("danger");
+    setMood("hoert_zu");
     document.getElementById("orbLabel").textContent = "Ich höre zu…";
-  } catch (e) {
-    showToast("Mikrofon nicht freigegeben: " + e.message);
-  }
+  } catch (e) { showToast("Mikrofon-Fehler: " + e.message); }
 }
 
-// HANDS-FREE VAD LIVE CALL (0€)
 async function toggleLiveCall() {
   if (liveActive) return stopLiveCall();
   try {
@@ -950,8 +1137,9 @@ async function toggleLiveCall() {
     src.connect(analyser);
     liveActive = true;
     speechActive = false;
-    document.getElementById("btnLive").textContent = "⏹ Live beenden";
+    document.getElementById("btnLive").textContent = "⏹ Live aus";
     document.getElementById("btnLive").classList.add("danger");
+    setMood("hoert_zu");
     document.getElementById("orbLabel").textContent = "Live aktiv — sprich einfach los";
     const buf = new Uint8Array(analyser.fftSize);
     vadTimer = setInterval(() => {
@@ -970,31 +1158,24 @@ async function toggleLiveCall() {
           mediaRec.onstop = async () => {
             const blob = new Blob(recChunks, { type: "audio/webm" });
             if (blob.size < 2500) return;
-            document.getElementById("orbLabel").textContent = "Verstehe…";
             try {
               const txt = await transcribeBlob(blob);
-              if (txt) {
-                if (wizMode) await handleWizardAnswer(txt);
-                else await askJev(txt, true);
-              }
+              if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); }
             } catch {}
-            if (liveActive) document.getElementById("orbLabel").textContent = "Live aktiv — ich höre zu…";
+            if (liveActive) setMood("hoert_zu");
           };
           mediaRec.start();
-          document.getElementById("orbLabel").textContent = "Ich höre zu…";
+          setMood("hoert_zu");
         }
       } else if (speechActive) {
         if (!silenceSince) silenceSince = Date.now();
         if (Date.now() - silenceSince > 1100) {
-          speechActive = false;
-          silenceSince = 0;
+          speechActive = false; silenceSince = 0;
           if (mediaRec && mediaRec.state === "recording") mediaRec.stop();
         }
       }
     }, 120);
-  } catch (e) {
-    showToast("Mikrofon-Fehler: " + e.message);
-  }
+  } catch (e) { showToast("Mikrofon-Fehler: " + e.message); }
 }
 
 function stopLiveCall() {
@@ -1003,16 +1184,15 @@ function stopLiveCall() {
   if (mediaRec && mediaRec.state === "recording") { try { mediaRec.stop(); } catch {} }
   if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
   if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
-  document.getElementById("btnLive").textContent = "🎙 Lokal Live (0€)";
+  document.getElementById("btnLive").textContent = "🎙 Live sprechen";
   document.getElementById("btnLive").classList.remove("danger");
+  setMood("bereit");
   document.getElementById("orbLabel").textContent = "Bereit für deine Eingabe";
 }
 
-// LANDING PAGE WIZARD (TEXT & VOICE)
+// LANDINGPAGE WIZARD
 async function startLandingWizard(mode) {
-  wizMode = mode;
-  wizIdx = 0;
-  wizAnswers = {};
+  wizMode = mode; wizIdx = 0; wizAnswers = {};
   document.getElementById("wizardBox").classList.add("open");
   document.getElementById("wizSummary").style.display = "none";
   document.getElementById("wizInputRow").style.display = "flex";
@@ -1020,79 +1200,144 @@ async function startLandingWizard(mode) {
   await showWizardStep();
   if (mode === "voice" && !liveActive) await toggleLiveCall();
 }
-
 async function showWizardStep() {
   const step = LP_STEPS[wizIdx];
   document.getElementById("wizKicker").textContent = `Landing-Page (${wizMode === "voice" ? "Stimme" : "Eingabefeld"}) · Frage ${wizIdx + 1}/${LP_STEPS.length}`;
   document.getElementById("wizQuestion").textContent = step.q;
   document.getElementById("wizInput").value = "";
   document.getElementById("wizInput").focus();
-  if (wizMode === "voice") await speakText(step.q);
+  if (wizMode === "voice") await speakText(step.q, "bereit");
 }
-
-function submitWizardStep() {
-  const val = document.getElementById("wizInput").value.trim();
-  if (!val) return;
-  handleWizardAnswer(val);
-}
-
+function submitWizardStep() { const v = document.getElementById("wizInput").value.trim(); if (v) handleWizardAnswer(v); }
 async function handleWizardAnswer(val) {
-  const step = LP_STEPS[wizIdx];
-  wizAnswers[step.key] = val;
+  wizAnswers[LP_STEPS[wizIdx].key] = val;
   wizIdx++;
-  if (wizIdx < LP_STEPS.length) {
-    await showWizardStep();
-  } else {
-    const sum = LP_STEPS.map(s => `${s.key.toUpperCase()}: ${wizAnswers[s.key] || "—"}`).join("\n");
+  if (wizIdx < LP_STEPS.length) await showWizardStep();
+  else {
     document.getElementById("wizKicker").textContent = "Landing-Page · Zusammenfassung";
-    document.getElementById("wizQuestion").textContent = "Alles erfasst — soll ich den Auftrag jetzt auf dem VPS starten?";
+    document.getElementById("wizQuestion").textContent = "Alles erfasst — Auftrag jetzt auf dem VPS starten?";
     const el = document.getElementById("wizSummary");
-    el.textContent = sum;
+    el.textContent = LP_STEPS.map(s => `${s.key.toUpperCase()}: ${wizAnswers[s.key] || "—"}`).join("\n");
     el.style.display = "block";
     document.getElementById("wizInputRow").style.display = "none";
     document.getElementById("wizConfirmRow").style.display = "flex";
-    if (wizMode === "voice") await speakText("Alles erfasst. Klick auf Jetzt bauen lassen, um den Auftrag zu starten.");
+    if (wizMode === "voice") await speakText("Alles erfasst. Klick auf Jetzt bauen lassen.", "freut_sich");
   }
 }
-
 async function confirmLandingPage() {
-  try {
-    const res = await apiPost("/api/landingpage/start", wizAnswers);
-    showToast("Landing-Page Auftrag gestartet" + (res.job_id ? " (#" + res.job_id + ")" : "."));
-    cancelWizard();
-  } catch (e) {
-    showToast("Start fehlgeschlagen: " + e.message);
-  }
+  try { await apiPost("/api/landingpage/start", wizAnswers); showToast("Landing-Page Auftrag auf VPS gestartet."); cancelWizard(); }
+  catch (e) { showToast("Start fehlgeschlagen: " + e.message); }
+}
+function cancelWizard() { wizMode = null; document.getElementById("wizardBox").classList.remove("open"); if (liveActive) stopLiveCall(); }
+
+// DASHBOARD VITALS & ACTIONS
+function drawSpark(id, arr) {
+  const svg = document.getElementById(id);
+  if (!svg || !arr || arr.length < 2) return;
+  const w = 260, h = 18;
+  const pts = arr.map((v, i) => `${((i / (arr.length - 1)) * w).toFixed(1)},${(h - Math.max(2, Math.min(h - 2, (Number(v) || 0) / 100 * (h - 4) + 2))).toFixed(1)}`);
+  const last = pts[pts.length - 1].split(",");
+  svg.innerHTML = `<polyline fill="none" stroke="#d4af37" stroke-width="1.5" stroke-opacity="0.85" points="${pts.join(" ")}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.4" fill="#e6c978"/>`;
+}
+function setBar(valId, barId, pct) {
+  const n = (pct == null || isNaN(pct)) ? null : Math.round(Number(pct));
+  document.getElementById(valId).textContent = n == null ? "—%" : n + "%";
+  document.getElementById(barId).style.width = n == null ? "0%" : Math.max(0, Math.min(100, n)) + "%";
 }
 
-function cancelWizard() {
-  wizMode = null;
-  document.getElementById("wizardBox").classList.remove("open");
-  if (liveActive) stopLiveCall();
+async function loadDashboard() {
+  try {
+    const d = await apiGet("/api/dashboard");
+    const v = d.vitals || {}, vault = d.vault || {}, amp = vault.ampeln || {};
+    const gr = amp.gruen || 0, ge = amp.gelb || 0, ro = amp.rot || 0;
+    const pv = document.getElementById("pillVoice");
+    pv.textContent = (v.whisper_ok && v.piper_ok) ? "● Voice OK" : "○ Voice aus";
+    pv.className = "status-pill " + ((v.whisper_ok && v.piper_ok) ? "ok" : "warn");
+    const pill = document.getElementById("pillAmpel");
+    pill.textContent = `Dienste: ${gr} OK · ${ro} Fehler`;
+    pill.className = "status-pill " + (ro > 0 ? "warn" : "ok");
+    const total = gr + ge + ro;
+    document.getElementById("vitalsSummary").textContent = total ? `${Math.round(gr / total * 100)}% grün` : "live";
+
+    const byId = {}; for (const r of (vault.rechner || [])) byId[r.id] = r;
+    if (byId.vps) {
+      setBar("vpsCpu", "vpsCpuB", byId.vps.cpu_prozent); setBar("vpsRam", "vpsRamB", byId.vps.ram_prozent); setBar("vpsDisk", "vpsDiskB", byId.vps.platte_prozent);
+      if (byId.vps.last != null) document.getElementById("vpsLoad").textContent = String(byId.vps.last);
+    }
+    const hs = byId.homeserver || {};
+    setBar("homeCpu", "homeCpuB", hs.cpu_prozent != null ? hs.cpu_prozent : Math.min(100, Math.round((parseFloat(v.last) || 0) * 25)));
+    setBar("homeRam", "homeRamB", v.ram_prozent != null ? v.ram_prozent : hs.ram_prozent);
+    setBar("homeDisk", "homeDiskB", v.platte_prozent != null ? v.platte_prozent : hs.platte_prozent);
+    if (v.last) document.getElementById("homeLoad").textContent = String(v.last);
+    if (byId.annkon) { setBar("annCpu", "annCpuB", byId.annkon.cpu_prozent); setBar("annRam", "annRamB", byId.annkon.ram_prozent); setBar("annDisk", "annDiskB", byId.annkon.platte_prozent); }
+    const gpus = vault.gpus || [];
+    if (gpus.length) {
+      setBar("annGpu", "annGpuB", Math.round(gpus.reduce((a, g) => a + (g.util || 0), 0) / gpus.length));
+      document.getElementById("annGpuTemp").textContent = Math.max(...gpus.map(g => g.temp || 0)) + "°C";
+      document.getElementById("annGpuDetail").textContent = gpus.map(g => `${(g.name || "GPU").replace("NVIDIA GeForce ", "")}: ${g.util}% · VRAM ${(g.vram_used / 1024).toFixed(1)}/${(g.vram_total / 1024).toFixed(0)}G`).join(" | ");
+    }
+    const hist = d.vitals_history || {};
+    drawSpark("sparkVps", hist.vps); drawSpark("sparkHome", hist.homeserver); drawSpark("sparkAnnkon", hist.annkon);
+
+    actionsCache = d.skills || [];
+    renderActions();
+
+    const plaene = vault.plaene || [];
+    document.getElementById("planCount").textContent = plaene.length;
+    document.getElementById("planList").innerHTML = plaene.slice(0, 6).map(p => `
+      <div class="row-item"><div class="row-top"><span class="row-title">${esc(p.titel || p.id)}</span><span class="badge ${p.status === "fertig" ? "ok" : ""}">${esc(p.status || "läuft")}</span></div><div class="muted" style="font-size:12px;">✓ ${p.done || 0} · offen ${p.todo || 0}</div></div>
+    `).join("") || `<div class="muted">Keine aktiven Pläne.</div>`;
+  } catch {}
 }
+
+function renderActions() {
+  const grid = document.getElementById("actionsGrid");
+  const splitEl = grid.querySelector(".split-action");
+  grid.innerHTML = "";
+  if (splitEl) grid.appendChild(splitEl);
+  for (const a of actionsCache) {
+    const tile = document.createElement("div");
+    tile.className = "action-tile";
+    tile.innerHTML = `<div style="font-weight:600;font-size:13.5px;">${esc(a.titel || a.title)}</div><div style="display:flex;gap:6px;"><button class="primary mini" onclick="runAction('${esc(a.id)}')">Starten</button><button class="subtle mini" onclick="deleteAction('${esc(a.id)}')">🗑</button></div>`;
+    grid.appendChild(tile);
+  }
+}
+async function runAction(id) {
+  try { await apiPost("/api/skills/run", { id, agent: currentPartner === "gpee" ? "codex" : currentPartner }); showToast("Aktion gestartet."); }
+  catch (e) { showToast(e.message); }
+}
+function openActionModal() { document.getElementById("actTitle").value = ""; document.getElementById("actPrompt").value = ""; document.getElementById("actionModal").classList.add("open"); }
+function closeActionModal() { document.getElementById("actionModal").classList.remove("open"); }
+async function saveAction() {
+  const titel = document.getElementById("actTitle").value.trim(), prompt = document.getElementById("actPrompt").value.trim();
+  if (!titel || !prompt) return showToast("Titel und Prompt fehlen.");
+  await apiPost("/api/skills/save", { titel, prompt, agent: currentPartner === "gpee" ? "codex" : currentPartner });
+  closeActionModal(); loadDashboard(); showToast("Knopf gespeichert.");
+}
+async function deleteAction(id) { await apiPost("/api/skills/delete", { id }); loadDashboard(); showToast("Knopf entfernt."); }
 
 // TERMINAL & FCC ADMIN
-function openTerminal() {
-  const f = document.getElementById("termFrame");
-  if (f.src === "about:blank") f.src = "/terminal/t/";
-  document.getElementById("termDrawer").classList.add("open");
-}
+function openTerminal() { const f = document.getElementById("termFrame"); if (f.src === "about:blank") f.src = "/terminal/t/"; document.getElementById("termDrawer").classList.add("open"); }
 function closeTerminal() { document.getElementById("termDrawer").classList.remove("open"); }
-
-function openFccAdmin() {
-  const f = document.getElementById("fccFrame");
-  if (f.src === "about:blank") f.src = "/admin";
-  document.getElementById("fccModal").classList.add("open");
-}
+function openFccAdmin() { const f = document.getElementById("fccFrame"); if (f.src === "about:blank") f.src = "/admin"; document.getElementById("fccModal").classList.add("open"); }
 function closeFccAdmin() { document.getElementById("fccModal").classList.remove("open"); }
 
 async function loadAll() {
-  await loadDashboard();
+  await Promise.all([loadDashboard(), loadProjects()]);
+  await loadProjectState();
 }
 
-setMode(currentMode);
-loadAll();
-setInterval(loadDashboard, 15000);
+// INIT
+wb = new window.EditorialWhiteboard("wbCanvas", {
+  onSave: async (elements) => {
+    try { await apiPost(`/api/projects/${encodeURIComponent(currentProject)}/board/save`, { elements, actor: "sascha" }); }
+    catch {}
+  }
+});
+
+setPartner(currentPartner);
+loadDashboard();
+setInterval(loadDashboard, 20000);
 </script>
 </body>
 </html>
