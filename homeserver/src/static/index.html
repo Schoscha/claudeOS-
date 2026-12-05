@@ -468,6 +468,35 @@
   .toast { position: fixed; bottom: 18px; right: 18px; z-index: 60; background: var(--surface-high); border: 1px solid var(--gold); padding: 10px 15px; border-radius: 13px; display: none; }
   .toast.show { display: flex; }
 
+  /* LIVE STATUS- & TRANSKRIPT-BLASE (DIREKT ÜBER EINGABELEISTE, NIE ÜBER DEM GESICHT!) */
+  .live-bubble {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: linear-gradient(90deg, rgba(212, 175, 55, 0.11), rgba(18, 22, 28, 0.96));
+    border-top: 1px solid rgba(212, 175, 55, 0.28);
+    font-size: 12.5px;
+    line-height: 1.35;
+    min-height: 34px;
+    flex-shrink: 0;
+  }
+  .live-bubble.state-listening { background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(18, 22, 28, 0.96)); border-top-color: rgba(52, 211, 153, 0.45); }
+  .live-bubble.state-thinking, .live-bubble.state-tool { background: linear-gradient(90deg, rgba(212, 175, 55, 0.22), rgba(18, 22, 28, 0.96)); border-top-color: rgba(230, 201, 120, 0.65); }
+  .live-bubble.state-speaking { background: linear-gradient(90deg, rgba(125, 211, 252, 0.18), rgba(18, 22, 28, 0.96)); border-top-color: rgba(125, 211, 252, 0.55); }
+  .live-bubble.state-error { background: linear-gradient(90deg, rgba(239, 68, 68, 0.20), rgba(18, 22, 28, 0.96)); border-top-color: rgba(248, 113, 113, 0.65); }
+  .lb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+  .live-bubble.state-listening .lb-dot { background: #34d399; animation: lbPulse 1s infinite; }
+  .live-bubble.state-thinking .lb-dot, .live-bubble.state-tool .lb-dot { background: var(--gold-soft); animation: lbPulse 0.7s infinite; }
+  .live-bubble.state-speaking .lb-dot { background: #7dd3fc; animation: lbPulse 0.8s infinite; }
+  .live-bubble.state-error .lb-dot { background: #f87171; }
+  @keyframes lbPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.45); opacity: 0.45; } }
+  .lb-label { font-family: var(--font-label); font-size: 10.5px; color: var(--gold-soft); white-space: nowrap; flex-shrink: 0; }
+  .lb-text { flex: 1; min-width: 0; color: var(--on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-agent { font-family: var(--font-label); font-size: 10px; color: var(--on-surface-muted); padding: 2px 6px; border: 1px solid var(--border-subtle); border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+  .agent-chip { font-size: 9.5px; opacity: 0.78; margin-left: 3px; font-family: var(--font-label); }
+  .agent-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 9px; background: rgba(14, 18, 23, 0.65); border: 1px solid rgba(212, 175, 55, 0.16); }
+
   /* MOBILE OVERRIDES AM ENDE DES STYLESHEETS (HOHE SPEZIFITÄT -> KEIN ÜBERSCHREIBEN!) */
   @media (max-width: 980px) {
     body { padding-bottom: 42px; }
@@ -479,6 +508,8 @@
     .proj-bar select { flex: 1; max-width: none; font-size: 12px; padding: 4px 8px; }
     .mode-switch { order: 2; padding: 2px; }
     .mode-btn { padding: 4px 10px; font-size: 12px; }
+    .agent-chip { display: none; }
+    .live-bubble { padding: 5px 9px; font-size: 11.5px; min-height: 28px; }
     .left-dock { flex-direction: column !important; align-items: stretch !important; gap: 6px; padding: 7px 9px; }
     .dock-row-input { width: 100% !important; order: 1; flex: none; }
     .dock-row-input input { flex: 1; min-width: 0; font-size: 14px; padding: 8px 10px; }
@@ -499,7 +530,7 @@
     <span class="brand-emblem"></span>
     <div>
       <div class="brand-title">AgentsOS</div>
-      <div class="brand-sub">Editorial Gold · v2.5</div>
+      <div class="brand-sub">Editorial Gold · v3.0</div>
     </div>
   </div>
 
@@ -510,9 +541,9 @@
   </div>
 
   <div class="mode-switch">
-    <button class="mode-btn active" id="mClaude" onclick="setPartner('claude')">Claude</button>
-    <button class="mode-btn" id="mGpee" onclick="setPartner('gpee')">Gpee</button>
-    <button class="mode-btn" id="mAntigravity" onclick="setPartner('antigravity')">Antigravity</button>
+    <button class="mode-btn active" id="mClaude" onclick="setPartner('claude')">Claude<span class="agent-chip">·OpenCode</span></button>
+    <button class="mode-btn" id="mGpee" onclick="setPartner('gpee')">Gpee<span class="agent-chip">·Codex</span></button>
+    <button class="mode-btn" id="mAntigravity" onclick="setPartner('antigravity')">Antigravity<span class="agent-chip">·Agy</span></button>
   </div>
 
   <div class="top-right">
@@ -557,12 +588,22 @@
       <button class="subtle mini" onclick="document.getElementById('replyStrip').classList.remove('show')">✕</button>
     </div>
 
+    <!-- LIVE STATUS- & TRANSKRIPT-BLASE (ZEIGT MIKROFON, ERKANNTEN TEXT, DENKEN, WERKZEUG & FEHLER) -->
+    <div class="live-bubble state-idle" id="liveBubble">
+      <span class="lb-dot"></span>
+      <span class="lb-label" id="lbLabel">BEREIT</span>
+      <span class="lb-text" id="lbText">Sprich per 🎙 / PTT oder tippe unten — alle 3 Partner laufen auf echten Agenten.</span>
+      <span class="lb-agent" id="lbAgent">OpenCode</span>
+      <button type="button" class="subtle mini" id="btnBargeIn" onclick="stopSpeakingNow()" style="display:none;padding:2px 6px;" title="Sprachausgabe sofort stoppen">⏹</button>
+    </div>
+
     <!-- SCHLANKE SPRACH- & FRAGELEISTE UNTER DEM BILD (DESKTOP 1-ZEILIG, HANDY 2-ZEILIG) -->
     <form class="left-dock" onsubmit="sendQuick(event)">
       <div class="dock-row-tools">
         <button type="button" class="subtle mini" id="btnWake" onclick="toggleWakeword()" title="Wakeword-Modus: '{Agentenname} zuhören'">👂</button>
         <button type="button" class="primary mini" id="btnLive" onclick="toggleLiveCall()" title="Live sprechen">🎙</button>
         <button type="button" class="subtle mini" id="btnPtt" onclick="togglePtt()" title="Push-to-Talk">PTT</button>
+        <button type="button" class="subtle mini" id="btnAgentMode" onclick="toggleAgentMode()" title="Wechselt zwischen schnellem Tool-Agent (1-3s + CLI-Tool) und direktem CLI-Agent">⚡ Tool</button>
         <button type="button" class="subtle mini" id="btnChatLog" onclick="toggleChatDrawer()" title="Chat-Verlauf ein-/ausblenden">💬</button>
         <span class="mood-tag" id="moodBadge">BEREIT</span>
         <label style="display:inline-flex;align-items:center;gap:3px;font-size:11.5px;color:var(--on-surface-muted);cursor:pointer;" title="Sprachausgabe">
@@ -605,8 +646,10 @@
             <h2 class="doc-title" id="docTitle">Bereit für Dokumente &amp; Erklärungen</h2>
             <div class="doc-path" id="docPath">Frag den Agenten z. B. „Öffne mir den Implementierungsplan“ — dann erscheint er hier und wird dir zusammengefasst.</div>
           </div>
-          <div style="display:flex;gap:6px;">
-            <button class="primary mini" onclick="openDocDirect('IMPLEMENTIERUNGSPLAN-claude-os-v2-editorial-gold.md')">Implementierungsplan</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="primary mini" onclick="openDocDirect('PLAN-agentsos-v3-echte-agenten.md')">v3-Plan</button>
+            <button class="subtle mini" onclick="openDocDirect('MEMORY.md')">MEMORY</button>
+            <button class="subtle mini" onclick="openDocDirect('IMPLEMENTIERUNGSPLAN-claude-os-v2-editorial-gold.md')">v2-Plan</button>
             <button class="subtle mini" onclick="openDocDirect('TRANSKRIPT-rS8NQr95Ddo.md')">Transkript</button>
           </div>
         </div>
@@ -632,6 +675,25 @@
 
       <!-- REITER 4: SYSTEM & LANDINGPAGE -->
       <div class="rpane padded" id="paneSys">
+        <!-- ZUGEWIESENE ECHTE AGENTEN (3/3 LIVE) -->
+        <div class="srv-box">
+          <div class="srv-top"><span>ZUGEWIESENE ECHTE AGENTEN (3/3)</span><span class="muted">Tool-Loop + Direkt-CLI</span></div>
+          <div style="display:flex;flex-direction:column;gap:6px;" id="assignedAgentsList">
+            <div class="agent-row">
+              <div><strong>Claude</strong> <span class="badge">OpenCode CLI</span><div class="muted" style="font-size:11px;">/usr/bin/opencode · volle Code-/System-Tools (Claude-Abo resettet 6.12.)</div></div>
+              <button class="subtle mini" onclick="testAssignedAgent('claude')">Test</button>
+            </div>
+            <div class="agent-row">
+              <div><strong>Gpee</strong> <span class="badge">Codex CLI</span><div class="muted" style="font-size:11px;">/root/.local/bin/fcc-codex · echte PERSONA.md + volle Tools</div></div>
+              <button class="subtle mini" onclick="testAssignedAgent('gpee')">Test</button>
+            </div>
+            <div class="agent-row">
+              <div><strong>Antigravity</strong> <span class="badge">Agy CLI</span><div class="muted" style="font-size:11px;">/root/.local/bin/fcc-agy · Verbund-Orchestrator + volle Tools</div></div>
+              <button class="subtle mini" onclick="testAssignedAgent('antigravity')">Test</button>
+            </div>
+          </div>
+        </div>
+
         <!-- STIMMEN-AUSWAHL & PROBEHÖREN -->
         <div class="srv-box">
           <div class="srv-top"><span>STIMMEN · PROBEHÖREN</span><span class="muted">Neural Deutsch (0€)</span></div>
@@ -783,8 +845,66 @@ let showDoneDecisions = false;
 let projectsList = [];
 let chatBusy = false;
 let currentAudio = null;
+let agentMode = localStorage.getItem("agentsos_mode") || "tool"; // "tool" (1-3s + CLI-Tool) | "cli" (immer Direkt-CLI)
+const PARTNER_CLI_SHORT = { claude: "OpenCode", gpee: "Codex CLI", antigravity: "Agy CLI" };
 let liveActive = false, pttRecording = false, mediaRec = null, recChunks = [];
 let liveStream = null, audioCtx = null, analyser = null, vadTimer = null, speechActive = false, silenceSince = 0;
+
+function setLiveBubble(state, label, text) {
+  const b = document.getElementById("liveBubble");
+  if (!b) return;
+  b.className = "live-bubble state-" + (state || "idle");
+  const l = document.getElementById("lbLabel");
+  const t = document.getElementById("lbText");
+  const a = document.getElementById("lbAgent");
+  const stopBtn = document.getElementById("btnBargeIn");
+  if (l) l.textContent = label || "BEREIT";
+  if (t && text != null) t.textContent = text;
+  if (a) a.textContent = (agentMode === "cli" ? "🤖 " : "⚡ ") + (PARTNER_CLI_SHORT[currentPartner] || "Agent");
+  if (stopBtn) stopBtn.style.display = state === "speaking" ? "inline-flex" : "none";
+}
+
+function stopSpeakingNow() {
+  if (currentAudio) {
+    try { currentAudio.pause(); currentAudio.currentTime = 0; } catch {}
+    currentAudio = null;
+  }
+  updateGlowBar(currentMood);
+  setLiveBubble("idle", "GESTOPPT", "Sprachausgabe gestoppt — bereit.");
+}
+
+function toggleAgentMode() {
+  agentMode = agentMode === "cli" ? "tool" : "cli";
+  localStorage.setItem("agentsos_mode", agentMode);
+  updateAgentModeUi();
+  const who = partnerLabel(currentPartner);
+  const cli = PARTNER_CLI_SHORT[currentPartner] || "CLI";
+  showToast(agentMode === "cli" ? `${who} läuft jetzt direkt auf ${cli} (volle Agenten-Rechte).` : `${who} läuft im schnellen Tool-Modus (1–3s + automatischer ${cli}-Aufruf).`);
+}
+
+function updateAgentModeUi() {
+  const btn = document.getElementById("btnAgentMode");
+  if (btn) {
+    btn.textContent = agentMode === "cli" ? "🤖 CLI" : "⚡ Tool";
+    btn.classList.toggle("primary", agentMode === "cli");
+    btn.classList.toggle("subtle", agentMode !== "cli");
+  }
+  const a = document.getElementById("lbAgent");
+  if (a) a.textContent = (agentMode === "cli" ? "🤖 " : "⚡ ") + (PARTNER_CLI_SHORT[currentPartner] || "Agent");
+}
+
+async function testAssignedAgent(p) {
+  setLiveBubble("tool", `🤖 TEST ${PARTNER_CLI_SHORT[p]}`, `Prüfe echten CLI-Agenten für ${partnerLabel(p)}…`);
+  showToast(`Teste echten CLI-Agenten (${PARTNER_CLI_SHORT[p]})…`);
+  try {
+    const r = await apiPost("/api/agents/test", { partner: p });
+    setLiveBubble(r.ok ? "idle" : "error", r.ok ? `✓ ${PARTNER_CLI_SHORT[p]} OK` : "⚠ FEHLER", r.antwort || "Kein Output");
+    showToast(`${partnerLabel(p)} (${r.cli}): ${(r.antwort || "").slice(0, 120)}`);
+  } catch (e) {
+    setLiveBubble("error", "⚠ TEST FEHLER", e.message);
+    showToast("Fehler: " + e.message);
+  }
+}
 
 const LP_STEPS = [
   { key: "name", q: "Für welches Unternehmen oder Projekt soll die Landing-Page sein?" },
@@ -848,6 +968,8 @@ async function setPartner(p) {
     setMood(currentMood);
   }
   updateGlowBar(currentMood);
+  updateAgentModeUi();
+  setLiveBubble("idle", `${lbl.toUpperCase()} BEREIT`, `Aktiver Agent: ${PARTNER_CLI_SHORT[p] || "Agent"} (${agentMode === "cli" ? "Direkt-CLI" : "Tool-Agent + CLI"})`);
   await loadProjects();
   await loadProjectState();
 }
@@ -1190,17 +1312,20 @@ function detectPartnerSwitch(raw) {
 
 async function askPartner(text, fromVoice) {
   if (chatBusy) return showToast("Bitte kurz warten…");
+  // Barge-In: laufende Stimme sofort stoppen
+  if (currentAudio) { try { currentAudio.pause(); } catch {} currentAudio = null; }
+  setLiveBubble("thinking", "📝 ERKANNT", `„${text}“`);
   const sw = detectPartnerSwitch(text);
   if (sw) {
     await setPartner(sw.partner);
-    showToast(`Gewechselt zu ${partnerLabel(sw.partner)}`);
+    showToast(`Gewechselt zu ${partnerLabel(sw.partner)} (${PARTNER_CLI_SHORT[sw.partner]})`);
     if (sw.rest && sw.rest.length > 2) {
       return askPartner(sw.rest, fromVoice);
     }
     const greetings = {
-      gpee: "Haha, hey Sascha! Ich bin da — worum geht’s?",
-      claude: "Hey Sascha! Claude ist jetzt da — was machen wir?",
-      antigravity: "Antigravity ist aktiv. Ich bin bereit."
+      gpee: `Haha, hey Sascha! Ich bin da (läuft über ${PARTNER_CLI_SHORT.gpee}) — worum geht’s?`,
+      claude: `Hey Sascha! Claude ist jetzt da (läuft über ${PARTNER_CLI_SHORT.claude}) — was machen wir?`,
+      antigravity: `Antigravity ist aktiv (läuft über ${PARTNER_CLI_SHORT.antigravity}). Ich bin bereit.`
     };
     const greet = greetings[sw.partner] || "Bereit.";
     setMood("freut_sich");
@@ -1213,8 +1338,10 @@ async function askPartner(text, fromVoice) {
   }
   chatBusy = true;
   setMood("denkt");
+  const cliName = PARTNER_CLI_SHORT[currentPartner] || "Agent";
+  setLiveBubble("thinking", agentMode === "cli" ? `🤖 ${cliName.toUpperCase()}` : "🧠 DENKT…", `${partnerLabel(currentPartner)} bearbeitet: „${text}“`);
   try {
-    const res = await apiPost("/api/jev", { text, agent: currentPartner, project: currentProject });
+    const res = await apiPost("/api/jev", { text, agent: currentPartner, project: currentProject, mode: agentMode });
     if (res.switch_partner && res.switch_partner !== currentPartner) {
       await setPartner(res.switch_partner);
       showToast(`Gewechselt zu ${partnerLabel(res.switch_partner)}`);
@@ -1222,7 +1349,9 @@ async function askPartner(text, fromVoice) {
     const activeP = res.switch_partner || currentPartner;
     const mood = res.mood || "bereit";
     const reply = res.antwort || "Bereit.";
+    const usedTools = Array.isArray(res.tools_used) && res.tools_used.length ? ` · Werkzeuge: ${res.tools_used.join(", ")}` : "";
     setMood(mood);
+    setLiveBubble("idle", `✓ ${partnerLabel(activeP).toUpperCase()}`, `${reply.slice(0, 110)}${usedTools}`);
     document.getElementById("replyStripTxt").textContent = `${partnerLabel(activeP)}: ${reply}`;
     document.getElementById("replyStrip").classList.add("show");
     let touchedBoard = false;
@@ -1254,6 +1383,7 @@ async function askPartner(text, fromVoice) {
     }
   } catch (e) {
     setMood("warnung");
+    setLiveBubble("error", "⚠ FEHLER", e.message);
     showToast("Fehler: " + e.message);
   } finally {
     chatBusy = false;
@@ -1278,16 +1408,25 @@ async function speakText(text, mood, forcePartner) {
   try {
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     updateGlowBar("spricht");
+    setLiveBubble("speaking", `🔊 ${partnerLabel(p).toUpperCase()} SPRICHT`, text.slice(0, 120));
     const r = await fetch("/api/voice/tts", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: text.slice(0, 750), partner: p, voice: v, mood: mood || currentMood })
     });
-    if (!r.ok) { updateGlowBar(currentMood); return; }
+    if (!r.ok) { updateGlowBar(currentMood); setLiveBubble("idle", "BEREIT", "Sprachausgabe nicht verfügbar."); return; }
     const url = URL.createObjectURL(await r.blob());
     await new Promise(resolve => {
       const a = new Audio(url); currentAudio = a;
-      a.onended = a.onerror = () => { URL.revokeObjectURL(url); currentAudio = null; updateGlowBar(currentMood); resolve(); };
-      a.play().catch(() => { updateGlowBar(currentMood); resolve(); });
+      const done = () => {
+        URL.revokeObjectURL(url);
+        if (currentAudio === a) currentAudio = null;
+        updateGlowBar(currentMood);
+        if (!chatBusy && !liveActive && !pttRecording) setLiveBubble("idle", "BEREIT", `${partnerLabel(currentPartner)} (${PARTNER_CLI_SHORT[currentPartner]}) bereit.`);
+        else if (liveActive) setLiveBubble("listening", "🎙 HÖRE ZU…", "Sag einfach deinen nächsten Satz…");
+        resolve();
+      };
+      a.onended = a.onerror = done;
+      a.play().catch(done);
     });
   } catch { updateGlowBar(currentMood); }
 }
@@ -1361,12 +1500,22 @@ function startWakeLoop() {
   if (!wakeActive) return;
   wakeRec = new BrowserSR();
   wakeRec.lang = "de-DE";
-  wakeRec.interimResults = false;
+  wakeRec.interimResults = true;
   wakeRec.continuous = false;
+  wakeRec.onstart = () => {
+    setLiveBubble("listening", wakeAwake ? "👂 WACH · HÖRE ZU" : "👂 WAKEWORD", wakeAwake ? "Sprich einfach — oder sag 'Stopp'." : "Warte auf „Gpee / Claude / Antigravity zuhören“…");
+  };
   wakeRec.onresult = async (ev) => {
     if (!wakeActive || chatBusy || currentAudio) return;
-    const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
+    let interim = "", finalTxt = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      if (ev.results[i].isFinal) finalTxt += ev.results[i][0].transcript + " ";
+      else interim += ev.results[i][0].transcript + " ";
+    }
+    if (interim.trim()) setLiveBubble("listening", "🎙 ERKENNE…", interim.trim());
+    const txt = finalTxt.trim();
     if (!txt) return;
+    setLiveBubble("listening", "📝 ERKANNT", `„${txt}“`);
 
     // Stopp-Wort -> zurück in leisen Standby
     if (wakeAwake && /^(stopp|stop|pause|ruhe|fertig|ende)\b/i.test(txt)) {
@@ -1374,18 +1523,17 @@ function startWakeLoop() {
       playChime(false);
       setMood("bereit");
       document.getElementById("moodBadge").textContent = "WAKEWORD";
-      showToast("Standby — warte auf „{Agent} zuhören“.");
+      setLiveBubble("listening", "👂 STANDBY", "Warte auf „{Agent} zuhören“…");
       return;
     }
 
-    // Prüfe ob ein Wakeword gesprochen wurde (auch wenn schon wach -> Partner-Wechsel!)
     const hit = matchWakeword(txt);
     if (hit) {
       if (hit.partner !== currentPartner) await setPartner(hit.partner);
       wakeAwake = true;
       playChime(true);
       setMood("hoert_zu");
-      showToast(`${partnerLabel(hit.partner)} hört zu!`);
+      setLiveBubble("listening", `👂 ${partnerLabel(hit.partner).toUpperCase()} HÖRT ZU`, hit.rest || "Ich höre zu — sag los!");
       if (hit.rest && hit.rest.length > 2) {
         await askPartner(hit.rest, true);
         if (wakeActive) setMood("hoert_zu");
@@ -1393,43 +1541,79 @@ function startWakeLoop() {
       return;
     }
 
-    // Wenn bereits durch Wakeword geweckt -> direkt als Frage ausführen
     if (wakeAwake) {
       if (wizMode) await handleWizardAnswer(txt);
       else await askPartner(txt, true);
       if (wakeActive) setMood("hoert_zu");
     }
   };
-  wakeRec.onerror = () => {};
+  wakeRec.onerror = (e) => {
+    const err = (e && e.error) || "unbekannt";
+    if (err === "no-speech" || err === "aborted") return;
+    setLiveBubble("error", "⚠ MIKROFON", `Wakeword-Fehler: ${err} (Mikrofon-Freigabe prüfen oder PTT/Whisper nutzen)`);
+    if (err === "not-allowed" || err === "service-not-allowed") {
+      stopWakeword();
+    }
+  };
   wakeRec.onend = () => { if (wakeActive) setTimeout(startWakeLoop, 280); };
-  try { wakeRec.start(); } catch {}
+  try { wakeRec.start(); } catch (e) { setLiveBubble("error", "⚠ MIKROFON", "Start fehlgeschlagen: " + e.message); }
 }
 
 async function transcribeBlob(blob) {
+  setLiveBubble("thinking", "🎙 WHISPER STT", "Transkribiere Aufnahme auf Homeserver…");
   const r = await fetch("/api/voice/stt", { method: "POST", body: blob });
   if (!r.ok) throw new Error("STT HTTP " + r.status);
-  return ((await r.json()).text || "").trim();
+  const txt = ((await r.json()).text || "").trim();
+  if (txt) setLiveBubble("listening", "📝 ERKANNT", `„${txt}“`);
+  else setLiveBubble("idle", "NICHTS ERKANNT", "Keine Sprache gehört — nochmal tippen.");
+  return txt;
 }
+
+let forceWhisperFallback = false;
 
 async function togglePtt() {
   const btn = document.getElementById("btnPtt");
-  if (BrowserSR) {
+  if (currentAudio) stopSpeakingNow();
+  if (BrowserSR && !forceWhisperFallback) {
     if (pttRecording && srRec) { try { srRec.stop(); } catch {} return; }
     try {
       srRec = new BrowserSR();
       srRec.lang = "de-DE";
-      srRec.interimResults = false;
+      srRec.interimResults = true;
       srRec.continuous = false;
-      srRec.onstart = () => { pttRecording = true; btn.textContent = "⏹"; btn.classList.add("danger"); setMood("hoert_zu"); };
-      srRec.onresult = async (ev) => {
-        const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
-        if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); }
+      srRec.onstart = () => {
+        pttRecording = true; btn.textContent = "⏹"; btn.classList.add("danger"); setMood("hoert_zu");
+        setLiveBubble("listening", "🎙 HÖRE ZU (PTT)", "Sprich jetzt — dein Text erscheint live hier…");
       };
-      srRec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") showToast("Mikrofon: " + e.error); };
+      srRec.onresult = async (ev) => {
+        let interim = "", finalTxt = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          if (ev.results[i].isFinal) finalTxt += ev.results[i][0].transcript + " ";
+          else interim += ev.results[i][0].transcript + " ";
+        }
+        if (interim.trim()) setLiveBubble("listening", "🎙 HÖRE ZU…", interim.trim());
+        const txt = finalTxt.trim();
+        if (txt) {
+          setLiveBubble("listening", "📝 ERKANNT", `„${txt}“`);
+          if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true);
+        }
+      };
+      srRec.onerror = (e) => {
+        const err = (e && e.error) || "unbekannt";
+        if (err === "no-speech") { setLiveBubble("idle", "KEINE SPRACHE", "Nichts gehört — drück PTT und sprich etwas lauter."); return; }
+        if (err === "aborted") return;
+        setLiveBubble("error", "⚠ BROWSER-STT", `Fehler: ${err} — schalte auf Server-Whisper-Fallback um.`);
+        if (err === "network" || err === "service-not-allowed") {
+          forceWhisperFallback = true;
+          showToast("Browser-Spracherkennung blockiert — nutze ab jetzt Homeserver-Whisper!");
+        }
+      };
       srRec.onend = () => { pttRecording = false; btn.textContent = "PTT"; btn.classList.remove("danger"); if (!chatBusy) setMood("bereit"); };
       srRec.start();
       return;
-    } catch {}
+    } catch (e) {
+      setLiveBubble("error", "⚠ BROWSER-STT", e.message + " — starte Server-Whisper…");
+    }
   }
   // Fallback: lokales Whisper auf Homeserver
   if (pttRecording && mediaRec) { mediaRec.stop(); pttRecording = false; btn.textContent = "PTT"; btn.classList.remove("danger"); return; }
@@ -1443,36 +1627,60 @@ async function togglePtt() {
         const mime = (mediaRec && mediaRec.mimeType) || "audio/webm";
         const txt = await transcribeBlob(new Blob(recChunks, { type: mime }));
         if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); }
-      } catch (e) { showToast("STT: " + e.message); }
+      } catch (e) { setLiveBubble("error", "⚠ WHISPER FEHLER", e.message); showToast("STT: " + e.message); }
     };
     mediaRec.start(); pttRecording = true; btn.textContent = "⏹"; btn.classList.add("danger"); setMood("hoert_zu");
-  } catch (e) { showToast("Mikrofon: " + e.message); }
+    setLiveBubble("listening", "🎙 AUFNAHME (WHISPER)", "Sprich jetzt und tippe nochmal ⏹ zum Senden…");
+  } catch (e) { setLiveBubble("error", "⚠ MIKROFON", e.message); showToast("Mikrofon: " + e.message); }
 }
 
 async function toggleLiveCall() {
   if (liveActive) return stopLiveCall();
-  if (BrowserSR) {
+  if (currentAudio) stopSpeakingNow();
+  if (BrowserSR && !forceWhisperFallback) {
     try {
       liveActive = true;
       document.getElementById("btnLive").textContent = "⏹";
       document.getElementById("btnLive").classList.add("danger");
       setMood("hoert_zu");
+      setLiveBubble("listening", "🎙 LIVE-GESPRÄCH AN", "Sprich einfach los — dein Text erscheint live hier…");
       const startLoop = () => {
         if (!liveActive) return;
         srRec = new BrowserSR();
         srRec.lang = "de-DE";
-        srRec.interimResults = false;
+        srRec.interimResults = true;
         srRec.continuous = false;
         srRec.onresult = async (ev) => {
-          const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
-          if (txt && !chatBusy && !currentAudio) {
+          if (chatBusy || currentAudio) return; // Speaker-Gate (wie backtalk!)
+          let interim = "", finalTxt = "";
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) finalTxt += ev.results[i][0].transcript + " ";
+            else interim += ev.results[i][0].transcript + " ";
+          }
+          if (interim.trim()) setLiveBubble("listening", "🎙 HÖRE ZU…", interim.trim());
+          const txt = finalTxt.trim();
+          if (txt) {
+            setLiveBubble("listening", "📝 ERKANNT", `„${txt}“`);
             if (wizMode) await handleWizardAnswer(txt);
             else await askPartner(txt, true);
           }
         };
-        srRec.onerror = () => {};
+        srRec.onerror = (e) => {
+          const err = (e && e.error) || "unbekannt";
+          if (err === "no-speech" || err === "aborted") return;
+          setLiveBubble("error", "⚠ MIKROFON-FEHLER", `Browser-STT: ${err}`);
+          if (err === "not-allowed") {
+            stopLiveCall();
+            showToast("Mikrofon im Browser freigeben (Schloss-Symbol oben links).");
+          } else if (err === "network" || err === "service-not-allowed") {
+            forceWhisperFallback = true;
+            stopLiveCall();
+            showToast("Browser-STT blockiert — starte automatisch Whisper-Live-Modus…");
+            setTimeout(() => toggleLiveCall(), 300);
+          }
+        };
         srRec.onend = () => { if (liveActive) setTimeout(startLoop, 250); };
-        try { srRec.start(); } catch {}
+        try { srRec.start(); } catch (e) { setLiveBubble("error", "⚠ MIKROFON", e.message); }
       };
       startLoop();
       return;
@@ -1487,6 +1695,7 @@ async function toggleLiveCall() {
     liveActive = true; speechActive = false;
     document.getElementById("btnLive").textContent = "⏹"; document.getElementById("btnLive").classList.add("danger");
     setMood("hoert_zu");
+    setLiveBubble("listening", "🎙 LIVE (WHISPER VAD)", "Sprich einfach — automatische Spracherkennung aktiv.");
     const buf = new Uint8Array(analyser.fftSize);
     vadTimer = setInterval(() => {
       if (!liveActive || chatBusy || currentAudio) return;
@@ -1496,13 +1705,14 @@ async function toggleLiveCall() {
         silenceSince = 0;
         if (!speechActive) {
           speechActive = true; recChunks = [];
+          setLiveBubble("listening", "🎙 SPRACHE ERKANNT…", "Nehme auf (Whisper)…");
           mediaRec = new MediaRecorder(liveStream);
           mediaRec.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
           mediaRec.onstop = async () => {
             const mime = (mediaRec && mediaRec.mimeType) || "audio/webm";
             const b = new Blob(recChunks, { type: mime }); if (b.size < 2500) return;
-            try { const txt = await transcribeBlob(b); if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); } } catch {}
-            if (liveActive) setMood("hoert_zu");
+            try { const txt = await transcribeBlob(b); if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); } } catch (e) { setLiveBubble("error", "⚠ WHISPER", e.message); }
+            if (liveActive) { setMood("hoert_zu"); setLiveBubble("listening", "🎙 LIVE (WHISPER VAD)", "Höre weiter zu…"); }
           };
           mediaRec.start();
         }
@@ -1511,7 +1721,7 @@ async function toggleLiveCall() {
         if (Date.now() - silenceSince > 1100) { speechActive = false; silenceSince = 0; if (mediaRec && mediaRec.state === "recording") mediaRec.stop(); }
       }
     }, 120);
-  } catch (e) { showToast("Mikrofon: " + e.message); }
+  } catch (e) { setLiveBubble("error", "⚠ MIKROFON", e.message); showToast("Mikrofon: " + e.message); }
 }
 
 function stopLiveCall() {
@@ -1521,6 +1731,41 @@ function stopLiveCall() {
   if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
   if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
   document.getElementById("btnLive").textContent = "🎙"; document.getElementById("btnLive").classList.remove("danger"); setMood("bereit");
+  setLiveBubble("idle", "BEREIT", "Live-Mikrofon gestoppt.");
+}
+
+// LIVE STAGE EVENT STREAM (SSE — barehands + ai-visualizer Muster)
+function initStageEvents() {
+  if (!window.EventSource) return;
+  try {
+    const es = new EventSource("/api/stage/events");
+    es.onmessage = async (ev) => {
+      try {
+        const d = JSON.parse(ev.data);
+        if (d.type === "status") {
+          if (d.state === "thinking" || d.state === "tool") {
+            setLiveBubble(d.state, d.label || "ARBEITET…", d.detail || "");
+          }
+        } else if (d.type === "stage_cmd") {
+          if (d.action === "draw_excalidraw" && Array.isArray(d.elements) && !chatBusy) {
+            setRightTab("ex");
+            if (d.clear_first) postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: d.elements });
+            else postExcalidraw({ type: "EXCALIDRAW_PATCH", add: d.elements, removeIds: [] });
+            showToast(`${partnerLabel(d.partner || currentPartner)} hat live auf Excalidraw gezeichnet!`);
+          } else if (d.action === "clear_excalidraw" && !chatBusy) {
+            postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: [] });
+          } else if (d.action === "switch_partner" && d.target && d.target !== currentPartner && !chatBusy) {
+            await setPartner(d.target);
+          } else if (d.action === "open_url" && d.url && !chatBusy) {
+            showUrlInRightTile({ title: d.title || d.url, url: d.url });
+          } else if (d.action === "open_doc" && d.doc && !chatBusy) {
+            showDocInRightTile(d.doc);
+          }
+        }
+      } catch {}
+    };
+    es.onerror = () => { setTimeout(() => { try { es.close(); } catch {} initStageEvents(); }, 4000); };
+  } catch {}
 }
 
 // LANDINGPAGE WIZARD
@@ -1601,6 +1846,8 @@ function closeFccAdmin() { document.getElementById("fccModal").classList.remove(
 
 const gvs = document.getElementById("gpeeVoiceSel");
 if (gvs) gvs.value = gpeeVoice;
+updateAgentModeUi();
+initStageEvents();
 setPartner(currentPartner);
 loadDashboard();
 setInterval(loadDashboard, 20000);

@@ -32,6 +32,13 @@ from projects_store import (
     ProjectStore,
     parse_agent_reply,
 )
+from agent_engine import (
+    ASSIGNED_AGENTS,
+    STAGE_BUS,
+    handle_stage_cmd,
+    run_assigned_cli,
+    run_tool_agent,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -537,24 +544,16 @@ def run_vps_agy(prompt: str, model: str = "auto", timeout: int = 180) -> tuple[b
 
 
 def run_agent_cli(prompt: str, agent: str = "claude", timeout: int = 180) -> tuple[bool, str]:
-    if agent == "codex":
-        return run_vps_codex(prompt, timeout=timeout)
-    if agent == "antigravity":
-        pcfg = get_provider_cfg("antigravity")
-        return run_vps_agy(prompt, model=pcfg.get("model", "auto"), timeout=timeout)
-    cwd = str(VAULT_DIR) if VAULT_DIR.exists() else str(BASE_DIR)
-    cmd = [CLAUDE_BIN, "-p", prompt]
-    try:
-        proc = subprocess.run(cmd, cwd=cwd, env=CLI_ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
-        out = (proc.stdout or b"").decode("utf-8", errors="ignore").strip()
-        err = (proc.stderr or b"").decode("utf-8", errors="ignore").strip()
-        if proc.returncode == 0 and out:
-            return True, out
-        return False, out or err or f"Exit-Code {proc.returncode}"
-    except subprocess.TimeoutExpired:
-        return False, "Zeitüberschreitung beim Agenten-Aufruf."
-    except Exception as e:
-        return False, str(e)
+    partner = "gpee" if agent in ("gpee", "codex") else (agent if agent in PARTNERS else "claude")
+    ok, out, _cli_id = run_assigned_cli(
+        partner=partner,
+        task=prompt,
+        project_slug="allgemein",
+        persona=PROJECTS.get_persona(partner),
+        shared_context="",
+        timeout=timeout,
+    )
+    return ok, out
 
 
 def start_background_job(title: str, prompt: str, agent: str = "claude") -> dict:
@@ -793,301 +792,69 @@ def _next_board_pos(slug: str, partner: str) -> tuple[int, int]:
         return 100, 100
 
 
-# --- JEV 3-Tier Router (mit gemeinsamem OS-Wissen & privaten Themen) ---
-def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein") -> dict:
+def fetch_central_media() -> list[dict]:
+    items = []
+    try:
+        proc = subprocess.run(
+            ["ssh", "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", "root@100.71.9.93",
+             "ls -t /home/sascha-central/htdocs/central.sascha-kruss.de/ausgabe/bilder/ 2>/dev/null | grep -iE '\\.(png|jpg|jpeg|webp)$' | head -n 8"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=6,
+        )
+        if proc.returncode == 0:
+            for fn in proc.stdout.decode("utf-8", errors="ignore").splitlines():
+                fn = fn.strip()
+                if fn:
+                    items.append({"name": fn, "url": f"/ausgabe/bilder/{fn}"})
+    except Exception:
+        pass
+    return items
+
+
+# --- AgentsOS v3 Router (Echte Tool-Agenten + 3 zugewiesene CLI-Agenten) ---
+def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein", mode: str = "tool") -> dict:
     q = (text or "").strip()
     ql = q.lower()
     partner = "gpee" if agent in ("gpee", "codex") else (agent if agent in PARTNERS else "claude")
-    target_key = "codex" if partner == "gpee" else partner
 
     # Zugriffsprüfung für private Themen (themen ohne die anderen agenten)
     PROJECTS.check_access(project_slug, partner)
 
-    # Tier 0: Echter Partner-Wechsel (schaltet die gesamte Oberfläche um!)
+    # Sofort-Wechsel für eindeutige Sprach-/Text-Wechselbefehle (0ms Latenz, inkl. JP/GP/Cloud)
     sw_target, sw_rest = detect_switch_intent(q)
-    if sw_target and not re.search(r"\b(nicht|kein)\s+wechsel", ql):
+    if sw_target and not re.search(r"\b(nicht|kein)\s+wechsel", ql) and not sw_rest:
+        info = ASSIGNED_AGENTS.get(sw_target, ASSIGNED_AGENTS["claude"])
         greetings = {
-            "gpee": "Haha, hey Sascha! Ich bin jetzt da — worum geht’s?",
-            "claude": "Hey Sascha! Claude ist jetzt da — was machen wir?",
-            "antigravity": "Antigravity ist aktiv. Live-Ring und Verbund sind bereit.",
+            "gpee": f"Haha, hey Sascha! Ich bin da (läuft über {info['short']}) — worum geht’s?",
+            "claude": f"Hey Sascha! Claude ist jetzt da (läuft über {info['short']}) — was machen wir?",
+            "antigravity": f"Antigravity ist aktiv (läuft über {info['short']}). Verbund und Bühne sind bereit.",
         }
+        STAGE_BUS.publish({"type": "stage_cmd", "action": "switch_partner", "target": sw_target})
         return {
             "tier": 1,
             "partner": sw_target,
             "switch_partner": sw_target,
+            "assigned_agent": info["label"],
+            "tools_used": ["switch_partner"],
             "mood": "freut_sich",
             "antwort": greetings.get(sw_target, "Gewechselt und bereit."),
         }
 
-    # Tier 0b: Excalidraw Leinwand deterministisch leeren ("mach die Leinwand sauber")
-    if re.search(r"\b(leinwand|excalidraw|board|tafel)\b", ql) and re.search(r"\b(sauber|leer|leere|leeren|lösch|loesch|zurücksetz|zuruecksetz|alles\s+weg|reset|clean)\b", ql):
-        PROJECTS.clear_board(project_slug, actor=partner)
-        return {
-            "tier": 1,
-            "partner": partner,
-            "mood": "bereit",
-            "board_clear": True,
-            "board_updated": True,
-            "antwort": "Erledigt — die Excalidraw-Leinwand ist jetzt komplett sauber.",
-        }
-
-    # Tier 0c: Excalidraw direktes Formen-Zeichnen (100% zuverlässig auch ohne LLM-JSON!)
-    if re.search(r"\b(leinwand|excalidraw|board)\b", ql) and re.search(r"\b(kreis|ellipse|rechteck|box|kasten|raute|diamant|pfeil)\b", ql) and not re.search(r"\b(nicht|entfern|lösch|weg)\b", ql):
-        x, y = _next_board_pos(project_slug, partner)
-        added = []
-        color = "#d4af37" if partner == "claude" else ("#ff2a85" if partner == "gpee" else "#7dd3fc")
-        m_lbl = re.search(r"['\"„]([^'\"“]{1,40})['\"“]", q)
-        lbl = m_lbl.group(1) if m_lbl else ""
-        if re.search(r"\b(kreis|ellipse)\b", ql):
-            added.append({"type": "ellipse", "x": x, "y": y, "width": 160, "height": 160, "text": lbl or "Kreis", "strokeColor": color, "backgroundColor": "#1a2028"})
-            x += 220
-        if re.search(r"\b(rechteck|box|kasten)\b", ql):
-            added.append({"type": "rectangle", "x": x, "y": y, "width": 220, "height": 100, "text": lbl or "Box", "strokeColor": color, "backgroundColor": "#1a2028"})
-            x += 250
-        if re.search(r"\b(raute|diamant)\b", ql):
-            added.append({"type": "diamond", "x": x, "y": y, "width": 170, "height": 120, "text": lbl or "Entscheidung", "strokeColor": color, "backgroundColor": "#1a2028"})
-            x += 210
-        if re.search(r"\bpfeil\b", ql):
-            added.append({"type": "arrow", "x": x, "y": y + 40, "width": 140, "height": 0, "strokeColor": color})
-        if added:
-            PROJECTS.patch_board(project_slug, added, actor=partner)
-            names = ", ".join(e.get("text") or e["type"] for e in added)
-            return {
-                "tier": 1,
-                "partner": partner,
-                "mood": "arbeitet",
-                "board_updated": True,
-                "board_add": added,
-                "board_remove": [],
-                "antwort": f"Erledigt! Ich habe {names} live auf deine Excalidraw-Leinwand gezeichnet.",
-            }
-
-    snap = read_vault_snapshot()
-    vitals = get_system_vitals()
-
-    # Tier 1b: Reales Dokument öffnen & rechts anzeigen (z. B. "Öffne mir den Implementierungsplan")
-    if re.search(r"\b(implementierungsplan|umsetzungsplan|transkript|dokument|plan)\b", ql) and re.search(r"\b(zeig|öffne|oeffne|wo ist|lies|was steht|anzeig|mach.*auf|her)\b", ql):
-        doc_file = None
-        if "transkript" in ql:
-            cand = DOCS_DIR / "TRANSKRIPT-rS8NQr95Ddo.md"
-            if cand.exists():
-                doc_file = cand
-        if doc_file is None:
-            for name in ("IMPLEMENTIERUNGSPLAN-claude-os-v2-editorial-gold.md", "IMPLEMENTIERUNGSPLAN-claude-os.md"):
-                cand = DOCS_DIR / name
-                if cand.exists():
-                    doc_file = cand
-                    break
-        if doc_file and doc_file.exists():
-            md_text = doc_file.read_text(encoding="utf-8", errors="ignore")
-            headings = [l.lstrip("# ").strip() for l in md_text.splitlines() if l.startswith("## ")][:6]
-            doc_obj = {
-                "title": doc_file.stem.replace("-", " "),
-                "filename": doc_file.name,
-                "path": str(doc_file),
-                "markdown": md_text[:28000],
-            }
-            # In die eigene isolierte View des Partners schreiben
-            try:
-                PROJECTS.save_agent_view(
-                    project_slug,
-                    partner,
-                    partner,
-                    {
-                        "headline": doc_obj["title"],
-                        "blocks": [{"type": "document_panel", "title": doc_obj["filename"], "body": md_text[:12000]}],
-                    },
-                )
-            except Exception:
-                pass
-            intro = "Haha, na klar Sascha! " if partner == "gpee" else "Alles klar, Sascha. "
-            sec_txt = ", ".join(headings[:5]) if headings else "alle Phasen und Prüfkriterien"
-            spoken = (
-                f"{intro}Ich habe dir den {doc_file.name.replace('.md', '')} direkt rechts geöffnet. "
-                f"Darin geht es um: {sec_txt}. "
-                "Sag mir einfach, welchen Abschnitt wir zuerst durchgehen oder anpassen sollen."
-            )
-            return {
-                "tier": 1,
-                "partner": partner,
-                "mood": "freut_sich" if partner == "gpee" else "bereit",
-                "antwort": spoken,
-                "right_doc": doc_obj,
-                "view_updated": True,
-            }
-
-    # Tier 1c: Webseite / Portfolio / Ausgabe-Seite auf Zuruf direkt rechts öffnen (z. B. "Fliesen Pink")
-    m_url = re.search(r"(https?://[^\s<>\"']+)", q)
-    if (m_url or ("central station" in ql or "central.sascha-kruss.de" in ql)) and re.search(r"\b(zeig|öffne|oeffne|lade|webseite|seite|anzeig|mach.*auf)\b", ql):
-        target_url = m_url.group(1).rstrip(".,;)") if m_url else "https://central.sascha-kruss.de/main/"
-        intro = "Klar doch Sascha! " if partner == "gpee" else "Alles klar, Sascha. "
-        return {
-            "tier": 1,
-            "partner": partner,
-            "mood": "freut_sich" if partner == "gpee" else "bereit",
-            "antwort": f"{intro}Ich habe dir {target_url} direkt rechts in der Live-Anzeige geöffnet.",
-            "right_url": {"title": target_url.replace("https://", "").replace("http://", "")[:60], "url": target_url},
-        }
-    if re.search(r"\b(webseite|website|seite|entwurf|entwurfs|portfolio|vorschau|gucken|öffne|oeffne|zeig)\b", ql) and not re.search(r"\b(implementierungsplan|transkript|leinwand|excalidraw)\b", ql):
-        site = search_sascha_site(q)
-        if site:
-            intro = "Gefunden, Sascha! " if partner == "gpee" else "Gefunden. "
-            return {
-                "tier": 1,
-                "partner": partner,
-                "mood": "freut_sich",
-                "antwort": f"{intro}Ich habe dir {site['name']} direkt rechts in der Live-Anzeige geöffnet.",
-                "right_url": {"title": site["name"], "url": site["url"]},
-            }
-
-    # Tier 1d: Neueste Bilder aus Central Ausgabe auf Zuruf rechts anzeigen
-    if re.search(r"\b(bilder|fotos|grafiken|ausgabe)\b", ql) and re.search(r"\b(zeig|öffne|oeffne|letzte|neueste|anzeig)\b", ql):
-        items = []
-        try:
-            proc = subprocess.run(
-                ["ssh", "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", "root@100.71.9.93",
-                 "ls -t /home/sascha-central/htdocs/central.sascha-kruss.de/ausgabe/bilder/ 2>/dev/null | grep -iE '\\.(png|jpg|jpeg|webp)$' | head -n 8"],
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=6,
-            )
-            if proc.returncode == 0:
-                for fn in proc.stdout.decode("utf-8", errors="ignore").splitlines():
-                    fn = fn.strip()
-                    if fn:
-                        items.append({"name": fn, "url": f"https://central.sascha-kruss.de/ausgabe/bilder/{fn}"})
-        except Exception:
-            pass
-        if items:
-            return {
-                "tier": 1,
-                "partner": partner,
-                "mood": "freut_sich",
-                "antwort": f"Ich zeige dir rechts die letzten {len(items)} Bilder aus deiner Central-Ausgabe.",
-                "right_media": {"title": "Neueste Bilder · Central Ausgabe", "items": items},
-            }
-
-    # Tier 1: Schnelle System-/Zeit-Regeln (0 KI-Kosten)
-    if re.search(r"\b(uhr|uhrzeit|spät|datum|welcher tag)\b", ql):
-        return {"tier": 1, "partner": partner, "mood": "bereit", "antwort": f"Es ist {datetime.now().strftime('%H:%M Uhr am %d.%m.%Y')}."}
-    if re.search(r"\b(systemstatus|verbundstatus)\b", ql):
-        vps_r = next((r for r in snap.get("rechner", []) if r.get("id") == "vps"), None)
-        vps_txt = f" VPS RAM {vps_r['ram_prozent']}%, Platte {vps_r['platte_prozent']}%." if vps_r else ""
-        amp = snap.get("ampeln") or {}
-        amp_txt = f" Ampeln: {amp.get('gruen',0)} grün, {amp.get('gelb',0)} gelb, {amp.get('rot',0)} rot." if amp else ""
-        ans = f"Der Verbund läuft stabil. Homeserver RAM {vitals['ram_prozent']}%, Platte {vitals['platte_prozent']}%.{vps_txt}{amp_txt}"
-        return {"tier": 1, "partner": partner, "mood": "freut_sich" if (amp.get("rot", 0) == 0) else "warnung", "antwort": ans}
-
-    # Tier 3: Echte Hintergrundarbeit
-    if any(k in ql for k in ["erstelle bericht", "baue mir", "recherchiere ausführlich", "one-pager erstellen"]):
-        job = start_background_job(q[:60], q + "\n\nAntworte kurz, präzise und auf Deutsch.", agent=target_key)
-        return {
-            "tier": 3,
-            "partner": partner,
-            "mood": "arbeitet",
-            "job_id": job["id"],
-            "antwort": f"Alles klar, ich habe den Auftrag mit {partner.upper()} im Hintergrund gestartet.",
-        }
-
-    # Tier 2: Partner-Antwort mit 100 % gemeinsamem OS-Wissen (oder isoliertem privatem Thema)
-    pcfg = get_provider_cfg(target_key)
-    prov = pcfg["provider"]
-    model = pcfg["model"]
-    shared_sys = PROJECTS.build_system_prompt(project_slug, partner)
-    sys_msg = (
-        shared_sys
-        + f"\nSYSTEM-SNAPSHOT: Homeserver RAM {vitals['ram_prozent']}%, Platte {vitals['platte_prozent']}%. "
-        + f"Letzte Pläne: {', '.join(p['titel'] for p in snap['plaene'][:4]) or 'keine'}."
+    # Alles andere läuft über die echte Agenten-Engine (Tool-Calling ODER Direkt-CLI!)
+    return run_tool_agent(
+        partner=partner,
+        user_text=q,
+        project_slug=project_slug,
+        projects=PROJECTS,
+        base_dir=BASE_DIR,
+        docs_dir=DOCS_DIR,
+        search_site_fn=search_sascha_site,
+        list_sites_fn=get_sascha_sites,
+        vitals_fn=get_system_vitals,
+        vault_snap_fn=read_vault_snapshot,
+        media_fn=fetch_central_media,
+        start_bg_cli_fn=start_background_job,
+        mode="cli" if mode == "cli" else "tool",
     )
-
-    raw_reply = ""
-    if prov == "codex-vps":
-        ok, out = run_vps_codex(f"{sys_msg}\n\nNachricht von Sascha: {q}", timeout=45)
-        raw_reply = out if ok else f"[mood:warnung] VPS Codex Fehler: {out[:160]}"
-    elif prov == "agy-vps":
-        ok, out = run_vps_agy(f"{sys_msg}\n\nNachricht von Sascha: {q}", model=model, timeout=45)
-        raw_reply = out if ok else f"[mood:warnung] VPS Antigravity Fehler: {out[:180]}"
-    elif prov == "fcc":
-        ok, ans = call_openai_compat("http://127.0.0.1:9899/v1", "", model, sys_msg, q, timeout=25)
-        raw_reply = ans if ok else f"[mood:warnung] FCC Fehler ({model}): {ans[:160]}"
-    elif prov == "openrouter":
-        or_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-        if not or_key:
-            raw_reply = "[mood:warnung] OPENROUTER_API_KEY ist auf dem Homeserver nicht gesetzt."
-        else:
-            ok, ans = call_openai_compat("https://openrouter.ai/api/v1", or_key, model, sys_msg, q, timeout=25)
-            raw_reply = ans if ok else f"[mood:warnung] OpenRouter Fehler: {ans[:160]}"
-    elif prov == "claude-abo":
-        ok, out = run_agent_cli(f"{sys_msg}\n\nNachricht von Sascha: {q}", agent="claude", timeout=60)
-        raw_reply = out if ok else f"[mood:warnung] Claude CLI Fehler: {out[:160]}"
-    else:
-        gw_key = os.environ.get("CENTRAL_GATEWAY_API_KEY", "").strip()
-        if gw_key:
-            ok, ans = call_openai_compat("http://100.71.9.93:3456/v1", gw_key, model, sys_msg, q, timeout=25)
-            if ok:
-                raw_reply = ans
-        if not raw_reply:
-            ok, out = run_agent_cli(f"{sys_msg}\n\nNachricht von Sascha: {q}", agent=target_key, timeout=60)
-            raw_reply = out if ok else f"[mood:warnung] Agent gerade nicht erreichbar: {out[:160]}"
-
-    mood, clean_reply, ui_update = parse_agent_reply(raw_reply)
-    view_updated = False
-    board_updated = False
-    board_clear = False
-    board_add = []
-    board_remove = []
-    switch_partner = None
-    right_url = None
-    decision_added = None
-    if ui_update:
-        sp = ui_update.get("switch_partner")
-        if sp in PARTNERS:
-            switch_partner = sp
-        if isinstance(ui_update.get("open_url"), dict) and ui_update["open_url"].get("url"):
-            right_url = ui_update["open_url"]
-        if isinstance(ui_update.get("blocks"), list):
-            try:
-                PROJECTS.save_agent_view(project_slug, partner, partner, ui_update)
-                view_updated = True
-            except Exception:
-                pass
-        if isinstance(ui_update.get("decision"), dict):
-            try:
-                decision_added = PROJECTS.add_decision(project_slug, partner, ui_update["decision"])
-            except Exception:
-                pass
-        if ui_update.get("board_clear"):
-            try:
-                PROJECTS.clear_board(project_slug, actor=partner)
-                board_clear = True
-                board_updated = True
-            except Exception:
-                pass
-        b_add = ui_update.get("board_add") if isinstance(ui_update.get("board_add"), list) else []
-        b_rem = ui_update.get("board_remove") if isinstance(ui_update.get("board_remove"), list) else []
-        if b_add or b_rem:
-            try:
-                PROJECTS.patch_board(project_slug, b_add, b_rem, actor=partner)
-                board_updated = True
-                board_add = b_add
-                board_remove = b_rem
-            except Exception:
-                pass
-
-    return {
-        "tier": 2,
-        "partner": switch_partner or partner,
-        "switch_partner": switch_partner,
-        "provider": prov,
-        "model": model,
-        "mood": mood,
-        "antwort": clean_reply or "Ich bin bereit.",
-        "view_updated": view_updated,
-        "board_updated": board_updated,
-        "board_clear": board_clear,
-        "board_add": board_add,
-        "board_remove": board_remove,
-        "right_url": right_url,
-        "decision_added": decision_added,
-    }
 
 
 _SKILLS_CATALOG_CACHE = {"ts": 0.0, "items": []}
@@ -1315,8 +1082,37 @@ class Handler(BaseHTTPRequestHandler):
                     ctype = "image/jpeg" if fp.suffix == ".jpg" else ("image/webp" if fp.suffix == ".webp" else "image/png")
                     return self._send_bytes(fp.read_bytes(), ctype)
             return self._send_json({"ok": False, "fehler": "Avatar nicht gefunden"}, 404)
+        if p == "/api/stage/events":
+            q_sub = STAGE_BUS.subscribe()
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache, no-store")
+                self.send_header("Connection", "keep-alive")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+                while True:
+                    try:
+                        ev = q_sub.get(timeout=15)
+                        chunk = f"data: {json.dumps(ev, ensure_ascii=False)}\n\n".encode("utf-8")
+                    except Exception:
+                        chunk = b": keepalive\n\n"
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+            finally:
+                STAGE_BUS.unsubscribe(q_sub)
+            return
+
+        if p == "/api/agents":
+            return self._send_json({"ok": True, "agents": ASSIGNED_AGENTS, "status": STAGE_BUS.get_status()})
+
         if p == "/api/docs":
             files = []
+            mem = BASE_DIR / "MEMORY.md"
+            if mem.exists():
+                files.append({"name": "MEMORY.md", "title": "MEMORY (AgentsOS Schnelleinstieg)", "size": mem.stat().st_size})
             if DOCS_DIR.exists():
                 for f in sorted(DOCS_DIR.glob("*.md")):
                     files.append({"name": f.name, "title": f.stem.replace("-", " "), "size": f.stat().st_size})
@@ -1324,7 +1120,7 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith("/api/docs/"):
             fname = p[len("/api/docs/"):].strip("/")
             if re.match(r"^[A-Za-z0-9._-]+\.md$", fname):
-                fp = DOCS_DIR / fname
+                fp = (BASE_DIR / "MEMORY.md") if fname == "MEMORY.md" else (DOCS_DIR / fname)
                 if fp.exists():
                     return self._send_json({
                         "ok": True,
@@ -1544,11 +1340,31 @@ class Handler(BaseHTTPRequestHandler):
             except (FileNotFoundError, ValueError) as e:
                 return self._send_json({"ok": False, "fehler": str(e)}, 404)
 
+        if p == "/api/stage/cmd":
+            ok, out = handle_stage_cmd(body, PROJECTS, BASE_DIR, DOCS_DIR, search_sascha_site)
+            return self._send_json(out, 200 if ok else 400)
+
+        if p == "/api/agents/test":
+            partner = (body.get("partner") or "claude").strip().lower()
+            if partner not in PARTNERS:
+                return self._send_json({"ok": False, "fehler": "Unbekannter Partner"}, 400)
+            ok, out, cli_id = run_assigned_cli(
+                partner=partner,
+                task="Antworte in genau 1 kurzen Satz auf Deutsch: Wer bist du und welcher CLI-Agent steckt hinter dir?",
+                project_slug="allgemein",
+                persona=PROJECTS.get_persona(partner),
+                shared_context="",
+                timeout=45,
+            )
+            STAGE_BUS.emit_status("idle", partner, "Bereit")
+            return self._send_json({"ok": ok, "partner": partner, "cli": cli_id, "antwort": out})
+
         if p == "/api/jev":
             text = (body.get("text") or "").strip()
             agent = body.get("agent") or body.get("partner") or "claude"
             partner = "gpee" if agent in ("gpee", "codex") else (agent if agent in PARTNERS else "claude")
             project_slug = (body.get("project") or "allgemein").strip() or "allgemein"
+            mode = (body.get("mode") or "tool").strip().lower()
             if not text:
                 return self._send_json({"ok": False, "fehler": "Kein Text"}, 400)
             try:
@@ -1558,11 +1374,12 @@ class Handler(BaseHTTPRequestHandler):
             except FileNotFoundError:
                 project_slug = "allgemein"
             PROJECTS.append_message(project_slug, partner, "sascha", text, mood="hoert_zu")
-            res = jev_route(text, agent=partner, project_slug=project_slug)
+            res = jev_route(text, agent=partner, project_slug=project_slug, mode=mode)
+            eff_partner = res.get("switch_partner") or partner
             PROJECTS.append_message(
                 project_slug,
-                partner,
-                partner,
+                eff_partner,
+                eff_partner,
                 res["antwort"],
                 mood=res.get("mood") or "bereit",
                 tier=res.get("tier"),
