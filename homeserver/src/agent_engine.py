@@ -19,6 +19,7 @@ Architektur (inspiriert von fullstack-agent: backtalk + ai-visualizer + barehand
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 import os
@@ -334,7 +335,8 @@ def run_assigned_cli(
 
     try:
         proc = subprocess.run(
-            ["ssh", "-o", "ConnectTimeout=5", "-o", "BatchMode=yes", VPS_HOST, "bash", "-c", remote_script],
+            ["ssh", "-o", "ConnectTimeout=5", "-o", "BatchMode=yes", VPS_HOST,
+             "bash -c \"$(echo " + base64.b64encode(remote_script.encode("utf-8")).decode("ascii") + " | base64 -d)\""],
             input=full_prompt.encode("utf-8"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
