@@ -950,14 +950,37 @@ async function speakText(text, mood) {
   } catch { updateGlowBar(currentMood); }
 }
 
-// STT + LIVE CALL
+// STT + LIVE CALL (INSTANT BROWSER SPEECHRECOGNITION PRIMARY -> WHISPER FALLBACK)
+const BrowserSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let srRec = null;
+
 async function transcribeBlob(blob) {
   const r = await fetch("/api/voice/stt", { method: "POST", body: blob });
   if (!r.ok) throw new Error("STT HTTP " + r.status);
   return ((await r.json()).text || "").trim();
 }
+
 async function togglePtt() {
   const btn = document.getElementById("btnPtt");
+  if (BrowserSR) {
+    if (pttRecording && srRec) { try { srRec.stop(); } catch {} return; }
+    try {
+      srRec = new BrowserSR();
+      srRec.lang = "de-DE";
+      srRec.interimResults = false;
+      srRec.continuous = false;
+      srRec.onstart = () => { pttRecording = true; btn.textContent = "⏹"; btn.classList.add("danger"); setMood("hoert_zu"); };
+      srRec.onresult = async (ev) => {
+        const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
+        if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); }
+      };
+      srRec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") showToast("Mikrofon: " + e.error); };
+      srRec.onend = () => { pttRecording = false; btn.textContent = "PTT"; btn.classList.remove("danger"); if (!chatBusy) setMood("bereit"); };
+      srRec.start();
+      return;
+    } catch {}
+  }
+  // Fallback: lokales Whisper auf Homeserver
   if (pttRecording && mediaRec) { mediaRec.stop(); pttRecording = false; btn.textContent = "PTT"; btn.classList.remove("danger"); return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -974,8 +997,37 @@ async function togglePtt() {
     mediaRec.start(); pttRecording = true; btn.textContent = "⏹"; btn.classList.add("danger"); setMood("hoert_zu");
   } catch (e) { showToast("Mikrofon: " + e.message); }
 }
+
 async function toggleLiveCall() {
   if (liveActive) return stopLiveCall();
+  if (BrowserSR) {
+    try {
+      liveActive = true;
+      document.getElementById("btnLive").textContent = "⏹";
+      document.getElementById("btnLive").classList.add("danger");
+      setMood("hoert_zu");
+      const startLoop = () => {
+        if (!liveActive) return;
+        srRec = new BrowserSR();
+        srRec.lang = "de-DE";
+        srRec.interimResults = false;
+        srRec.continuous = false;
+        srRec.onresult = async (ev) => {
+          const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
+          if (txt && !chatBusy && !currentAudio) {
+            if (wizMode) await handleWizardAnswer(txt);
+            else await askPartner(txt, true);
+          }
+        };
+        srRec.onerror = () => {};
+        srRec.onend = () => { if (liveActive) setTimeout(startLoop, 250); };
+        try { srRec.start(); } catch {}
+      };
+      startLoop();
+      return;
+    } catch {}
+  }
+  // Fallback: lokales VAD + Whisper
   try {
     liveStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1010,8 +1062,10 @@ async function toggleLiveCall() {
     }, 120);
   } catch (e) { showToast("Mikrofon: " + e.message); }
 }
+
 function stopLiveCall() {
   liveActive = false; clearInterval(vadTimer);
+  if (srRec) { try { srRec.stop(); } catch {} srRec = null; }
   if (mediaRec && mediaRec.state === "recording") { try { mediaRec.stop(); } catch {} }
   if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
   if (audioCtx) { try { audioCtx.close(); } catch {} audioCtx = null; }
