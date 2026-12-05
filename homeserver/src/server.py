@@ -53,7 +53,7 @@ DEFAULT_DIRECTIVES = [
 
 DEFAULT_PROVIDER = {
     "claude": {"provider": "freellmapi", "model": "auto"},
-    "codex": {"provider": "codex-vps", "model": "auto"},
+    "codex": {"provider": "freellmapi", "model": "auto"},
     "antigravity": {"provider": "freellmapi", "model": "gemini-3.8-flash"},
 }
 
@@ -749,6 +749,44 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
                 "antwort": spoken,
                 "right_doc": doc_obj,
                 "view_updated": True,
+            }
+
+    # Tier 1c: Webseite / URL auf Zuruf direkt rechts öffnen
+    m_url = re.search(r"(https?://[^\s<>\"']+)", q)
+    if (m_url or ("central station" in ql or "central.sascha-kruss.de" in ql)) and re.search(r"\b(zeig|öffne|oeffne|lade|webseite|seite|anzeig|mach.*auf)\b", ql):
+        target_url = m_url.group(1).rstrip(".,;)") if m_url else "https://central.sascha-kruss.de/main/"
+        intro = "Klar doch Sascha! " if partner == "gpee" else "Alles klar, Sascha. "
+        return {
+            "tier": 1,
+            "partner": partner,
+            "mood": "freut_sich" if partner == "gpee" else "bereit",
+            "antwort": f"{intro}Ich habe dir {target_url} direkt rechts in der Live-Anzeige geöffnet.",
+            "right_url": {"title": target_url.replace("https://", "").replace("http://", "")[:60], "url": target_url},
+        }
+
+    # Tier 1d: Neueste Bilder aus Central Ausgabe auf Zuruf rechts anzeigen
+    if re.search(r"\b(bilder|fotos|grafiken|ausgabe)\b", ql) and re.search(r"\b(zeig|öffne|oeffne|letzte|neueste|anzeig)\b", ql):
+        items = []
+        try:
+            proc = subprocess.run(
+                ["ssh", "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", "root@100.71.9.93",
+                 "ls -t /home/sascha-central/htdocs/central.sascha-kruss.de/ausgabe/bilder/ 2>/dev/null | grep -iE '\\.(png|jpg|jpeg|webp)$' | head -n 8"],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=6,
+            )
+            if proc.returncode == 0:
+                for fn in proc.stdout.decode("utf-8", errors="ignore").splitlines():
+                    fn = fn.strip()
+                    if fn:
+                        items.append({"name": fn, "url": f"https://central.sascha-kruss.de/ausgabe/bilder/{fn}"})
+        except Exception:
+            pass
+        if items:
+            return {
+                "tier": 1,
+                "partner": partner,
+                "mood": "freut_sich",
+                "antwort": f"Ich zeige dir rechts die letzten {len(items)} Bilder aus deiner Central-Ausgabe.",
+                "right_media": {"title": "Neueste Bilder · Central Ausgabe", "items": items},
             }
 
     # Tier 1: Schnelle System-/Zeit-Regeln (0 KI-Kosten)
