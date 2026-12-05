@@ -40,27 +40,33 @@ PARTNER_VOICES = {
     "gpee": {
         "primary": "de-DE-SeraphinaMultilingualNeural",
         "fallback": "de_DE-ramona-low",
+        "base_rate": 2,
+        "base_pitch": 1,
         "label": "Gpee (Seraphina · warm & lebendig)",
     },
     "claude": {
-        "primary": "de-DE-FlorianMultilingualNeural",
+        "primary": "de-AT-JonasNeural",
         "fallback": "de_DE-thorsten-high",
-        "label": "Claude (Florian · ruhig & klar)",
+        "base_rate": 6,
+        "base_pitch": 24,
+        "label": "Claude (kindlich-verspielt · +24Hz)",
     },
     "antigravity": {
-        "primary": "de-DE-KillianNeural",
+        "primary": "de-DE-FlorianMultilingualNeural",
         "fallback": "de_DE-thorsten-high",
-        "label": "Antigravity (Killian / Live-Ring)",
+        "base_rate": 1,
+        "base_pitch": 0,
+        "label": "Antigravity (Florian · Gemini-ähnlich)",
     },
 }
 
 MOOD_PROSODY = {
-    "bereit": ("+1%", "+0Hz"),
-    "hoert_zu": ("+0%", "+1Hz"),
-    "denkt": ("-5%", "-1Hz"),
-    "arbeitet": ("+2%", "+0Hz"),
-    "freut_sich": ("+6%", "+3Hz"),
-    "warnung": ("-3%", "-2Hz"),
+    "bereit": (0, 0),
+    "hoert_zu": (0, 1),
+    "denkt": (-5, -1),
+    "arbeitet": (2, 0),
+    "freut_sich": (5, 3),
+    "warnung": (-3, -2),
 }
 
 

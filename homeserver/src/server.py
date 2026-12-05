@@ -101,7 +101,11 @@ def synthesize_speech(text: str, partner: str = "claude", voice: str = "", mood:
     if chosen.startswith("de_DE-"):
         return wyoming_tts(clean, chosen), "audio/wav"
 
-    rate, pitch = MOOD_PROSODY.get(mood, ("+1%", "+0Hz"))
+    dr, dp = MOOD_PROSODY.get(mood, (0, 0))
+    rate_val = int(p_info.get("base_rate", 0)) + int(dr)
+    pitch_val = int(p_info.get("base_pitch", 0)) + int(dp)
+    rate = f"{rate_val:+d}%"
+    pitch = f"{pitch_val:+d}Hz"
     try:
         import edge_tts
 

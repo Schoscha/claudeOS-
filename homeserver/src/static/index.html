@@ -521,6 +521,23 @@
 
       <!-- REITER 4: SYSTEM & LANDINGPAGE -->
       <div class="rpane padded" id="paneSys">
+        <!-- STIMMEN-AUSWAHL & PROBEHÖREN -->
+        <div class="srv-box">
+          <div class="srv-top"><span>STIMMEN · PROBEHÖREN</span><span class="muted">Neural Deutsch (0€)</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span class="muted" style="font-size:12px;">Gpee:</span>
+            <select id="gpeeVoiceSel" onchange="saveGpeeVoice(this.value)" style="flex:1;min-width:150px;padding:5px 8px;font-size:12.5px;">
+              <option value="de-DE-SeraphinaMultilingualNeural">Seraphina (warm &amp; lebendig)</option>
+              <option value="de-DE-AmalaNeural">Amala (jung &amp; frisch)</option>
+              <option value="de-DE-KatjaNeural">Katja (klassisch &amp; natürlich)</option>
+              <option value="de-DE-TanjaNeural">Tanja (ruhig &amp; freundlich)</option>
+            </select>
+            <button class="primary mini" onclick="previewVoice('gpee')">🔊 Gpee</button>
+            <button class="subtle mini" onclick="previewVoice('claude')">🔊 Claude</button>
+            <button class="subtle mini" onclick="previewVoice('antigravity')">🔊 Antigravity</button>
+          </div>
+        </div>
+
         <div class="split-action">
           <div class="split-head">Landing-Page</div>
           <div class="split-halves">
@@ -931,15 +948,27 @@ async function askPartner(text, fromVoice) {
   }
 }
 
-// NEURAL GERMAN TTS
-async function speakText(text, mood) {
+// NEURAL GERMAN TTS (MIT GPEE-STIMMWAHL & PROBEHÖREN)
+let gpeeVoice = localStorage.getItem("agentsos_gpee_voice") || "de-DE-SeraphinaMultilingualNeural";
+function saveGpeeVoice(v) { gpeeVoice = v; localStorage.setItem("agentsos_gpee_voice", v); showToast("Gpee-Stimme gespeichert."); }
+async function previewVoice(partner) {
+  const samples = {
+    gpee: "Haha, hallo Sascha! Ich bin Gpee — wie klingt diese Stimme für dich?",
+    claude: "Hey Sascha! Ich bin Claude — bereit für dein nächstes Abenteuer!",
+    antigravity: "Hallo Sascha, hier ist Antigravity. Alle Systeme im Verbund laufen stabil."
+  };
+  await speakText(samples[partner] || "Hallo Sascha!", "freut_sich", partner);
+}
+async function speakText(text, mood, forcePartner) {
   if (!text) return;
+  const p = forcePartner || currentPartner;
+  const v = p === "gpee" ? gpeeVoice : "";
   try {
     if (currentAudio) { currentAudio.pause(); currentAudio = null; }
     updateGlowBar("spricht");
     const r = await fetch("/api/voice/tts", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text.slice(0, 750), partner: currentPartner, mood: mood || currentMood })
+      body: JSON.stringify({ text: text.slice(0, 750), partner: p, voice: v, mood: mood || currentMood })
     });
     if (!r.ok) { updateGlowBar(currentMood); return; }
     const url = URL.createObjectURL(await r.blob());
@@ -1258,6 +1287,8 @@ function closeTerminal() { document.getElementById("termDrawer").classList.remov
 function openFccAdmin() { const f = document.getElementById("fccFrame"); if (f.src === "about:blank") f.src = "/admin"; document.getElementById("fccModal").classList.add("open"); }
 function closeFccAdmin() { document.getElementById("fccModal").classList.remove("open"); }
 
+const gvs = document.getElementById("gpeeVoiceSel");
+if (gvs) gvs.value = gpeeVoice;
 setPartner(currentPartner);
 loadDashboard();
 setInterval(loadDashboard, 20000);
