@@ -454,6 +454,7 @@
 
     <!-- SCHLANKE SPRACH- & FRAGELEISTE UNTER DEM BILD -->
     <form class="left-dock" onsubmit="sendQuick(event)">
+      <button type="button" class="subtle mini" id="btnWake" onclick="toggleWakeword()" title="Wakeword-Modus: '{Agentenname} zuhören'">👂</button>
       <button type="button" class="primary mini" id="btnLive" onclick="toggleLiveCall()" title="Live sprechen">🎙</button>
       <button type="button" class="subtle mini" id="btnPtt" onclick="togglePtt()" title="Push-to-Talk">PTT</button>
       <input id="quickInput" placeholder="Frag Claude (z. B. Öffne mir den Implementierungsplan)…" autocomplete="off">
@@ -950,9 +951,118 @@ async function speakText(text, mood) {
   } catch { updateGlowBar(currentMood); }
 }
 
-// STT + LIVE CALL (INSTANT BROWSER SPEECHRECOGNITION PRIMARY -> WHISPER FALLBACK)
+// STT + LIVE CALL + WAKEWORD ("{Agentenname} zuhören")
 const BrowserSR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let srRec = null;
+let wakeActive = false;
+let wakeAwake = false;
+let wakeRec = null;
+
+function playChime(up) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(up ? 520 : 660, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(up ? 780 : 420, ctx.currentTime + 0.14);
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.19);
+    setTimeout(() => { try { ctx.close(); } catch {} }, 260);
+  } catch {}
+}
+
+function matchWakeword(raw) {
+  const s = (raw || "").trim();
+  const patterns = [
+    { partner: "claude", re: /\b(?:hey\s+)?(?:claude|claud|klot|kloud)\s+zuh[öo]ren\b[,:.!\s]*/i },
+    { partner: "gpee", re: /\b(?:hey\s+)?(?:gpee|g\s*p|gp|gippy|gipi|jipi|chipi|jeep|gibi)\s+zuh[öo]ren\b[,:.!\s]*/i },
+    { partner: "antigravity", re: /\b(?:hey\s+)?(?:antigravity|anti\s*gravity|antigrav)\s+zuh[öo]ren\b[,:.!\s]*/i }
+  ];
+  for (const p of patterns) {
+    const m = s.match(p.re);
+    if (m) {
+      const rest = s.slice(m.index + m[0].length).trim();
+      return { partner: p.partner, rest };
+    }
+  }
+  return null;
+}
+
+function toggleWakeword() {
+  if (wakeActive) return stopWakeword();
+  if (!BrowserSR) return showToast("Browser unterstützt kein direktes Wakeword (Chrome/Edge nutzen).");
+  if (liveActive) stopLiveCall();
+  wakeActive = true;
+  wakeAwake = false;
+  const btn = document.getElementById("btnWake");
+  btn.classList.remove("subtle");
+  btn.classList.add("primary");
+  btn.textContent = "👂 AN";
+  document.getElementById("moodBadge").textContent = "WAKEWORD";
+  showToast("Wakeword aktiv — sag z. B. „Gpee zuhören“ oder „Claude zuhören“.");
+  startWakeLoop();
+}
+
+function stopWakeword() {
+  wakeActive = false;
+  wakeAwake = false;
+  if (wakeRec) { try { wakeRec.stop(); } catch {} wakeRec = null; }
+  const btn = document.getElementById("btnWake");
+  btn.classList.remove("primary", "danger");
+  btn.classList.add("subtle");
+  btn.textContent = "👂";
+  setMood("bereit");
+}
+
+function startWakeLoop() {
+  if (!wakeActive) return;
+  wakeRec = new BrowserSR();
+  wakeRec.lang = "de-DE";
+  wakeRec.interimResults = false;
+  wakeRec.continuous = false;
+  wakeRec.onresult = async (ev) => {
+    if (!wakeActive || chatBusy || currentAudio) return;
+    const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
+    if (!txt) return;
+
+    // Stopp-Wort -> zurück in leisen Standby
+    if (wakeAwake && /^(stopp|stop|pause|ruhe|fertig|ende)\b/i.test(txt)) {
+      wakeAwake = false;
+      playChime(false);
+      setMood("bereit");
+      document.getElementById("moodBadge").textContent = "WAKEWORD";
+      showToast("Standby — warte auf „{Agent} zuhören“.");
+      return;
+    }
+
+    // Prüfe ob ein Wakeword gesprochen wurde (auch wenn schon wach -> Partner-Wechsel!)
+    const hit = matchWakeword(txt);
+    if (hit) {
+      if (hit.partner !== currentPartner) await setPartner(hit.partner);
+      wakeAwake = true;
+      playChime(true);
+      setMood("hoert_zu");
+      showToast(`${partnerLabel(hit.partner)} hört zu!`);
+      if (hit.rest && hit.rest.length > 2) {
+        await askPartner(hit.rest, true);
+        if (wakeActive) setMood("hoert_zu");
+      }
+      return;
+    }
+
+    // Wenn bereits durch Wakeword geweckt -> direkt als Frage ausführen
+    if (wakeAwake) {
+      if (wizMode) await handleWizardAnswer(txt);
+      else await askPartner(txt, true);
+      if (wakeActive) setMood("hoert_zu");
+    }
+  };
+  wakeRec.onerror = () => {};
+  wakeRec.onend = () => { if (wakeActive) setTimeout(startWakeLoop, 280); };
+  try { wakeRec.start(); } catch {}
+}
 
 async function transcribeBlob(blob) {
   const r = await fetch("/api/voice/stt", { method: "POST", body: blob });
