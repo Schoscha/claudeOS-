@@ -1160,8 +1160,42 @@ async function sendQuick(ev) {
   await askPartner(text, false);
 }
 
+function detectPartnerSwitch(raw) {
+  const s = (raw || "").trim();
+  const cmdRe = /\b(?:wechsel(?:e|n)?|geh(?:e)?|schalt(?:e)?|spring(?:e)?|hol(?:e)?|zeig(?:e)?|öffne|oeffne|sprich\s+mit|rede\s+mit|zu)\s+(?:bitte\s+)?(?:mal\s+)?(?:zu\s+|auf\s+|mit\s+)?(claude|claud|klot|gpee|g\s*p|gp|gippy|gipi|jipi|chipi|jeep|antigravity|anti\s*gravity|antigrav|live[\s-]*ring)\b[,:.!\s]*(?:und\s+)?/i;
+  const m = s.match(cmdRe);
+  if (!m) return null;
+  const who = m[1].toLowerCase().replace(/\s+/g, "");
+  let target = "claude";
+  if (/^(gpee|gp|gippy|gipi|jipi|chipi|jeep)$/.test(who)) target = "gpee";
+  else if (/^(antigravity|antigrav|livering|live-ring)$/.test(who)) target = "antigravity";
+  const rest = s.slice(m.index + m[0].length).trim();
+  return { partner: target, rest };
+}
+
 async function askPartner(text, fromVoice) {
   if (chatBusy) return showToast("Bitte kurz warten…");
+  const sw = detectPartnerSwitch(text);
+  if (sw) {
+    await setPartner(sw.partner);
+    showToast(`Gewechselt zu ${partnerLabel(sw.partner)}`);
+    if (sw.rest && sw.rest.length > 2) {
+      return askPartner(sw.rest, fromVoice);
+    }
+    const greetings = {
+      gpee: "Haha, hey Sascha! Ich bin da — worum geht’s?",
+      claude: "Hey Sascha! Claude ist jetzt da — was machen wir?",
+      antigravity: "Antigravity ist aktiv. Ich bin bereit."
+    };
+    const greet = greetings[sw.partner] || "Bereit.";
+    setMood("freut_sich");
+    document.getElementById("replyStripTxt").textContent = `${partnerLabel(sw.partner)}: ${greet}`;
+    document.getElementById("replyStrip").classList.add("show");
+    if (document.getElementById("chkTts").checked || fromVoice) {
+      await speakText(greet, "freut_sich", sw.partner);
+    }
+    return;
+  }
   chatBusy = true;
   setMood("denkt");
   try {
