@@ -156,9 +156,62 @@
     gap: 12px;
   }
   @media (max-width: 980px) {
-    html { scroll-snap-type: none; }
-    .stage-full { height: auto; grid-template-columns: 1fr; }
-    .tile { min-height: 72dvh; }
+    html { scroll-snap-type: y proximity; }
+    .topbar { padding: 8px 10px; gap: 7px; }
+    .brand-sub, .top-right .status-pill { display: none; }
+    .stage-full {
+      height: calc(100dvh - 4px);
+      padding: 6px;
+      gap: 0;
+      display: flex;
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .stage-full::-webkit-scrollbar { display: none; }
+    .tile {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      border-radius: 14px;
+    }
+    .mobile-pager { display: flex !important; }
+  }
+
+  /* KOMPAKTER HANDY-SEITEN-UMSCHALTER (NUR AUF HANDY SICHTBAR) */
+  .mobile-pager {
+    display: none;
+    position: fixed;
+    left: 50%;
+    top: 10px;
+    transform: translateX(-50%);
+    z-index: 45;
+    background: rgba(14, 18, 23, 0.84);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-card);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 4px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+  .mp-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 11.5px;
+    background: transparent;
+    color: var(--on-surface-muted);
+  }
+  .mp-btn.active {
+    background: var(--gold-solid);
+    color: var(--ink);
+    font-weight: 600;
   }
 
   .tile {
@@ -377,6 +430,12 @@
     <a href="https://central.sascha-kruss.de/main/" target="_blank" style="font-size:12px;padding:5px 9px;border:1px solid var(--border-subtle);border-radius:10px;">↗ Central</a>
   </div>
 </header>
+
+<!-- HANDY-SEITEN-INDIKATOR (SWIPE ODER TIPP ZWISCHEN AGENT & RECHTER KACHEL) -->
+<div class="mobile-pager" id="mobilePager">
+  <button class="mp-btn active" id="mpLeft" onclick="snapMobilePage(0)">● Agent</button>
+  <button class="mp-btn" id="mpRight" onclick="snapMobilePage(1)">◎ Bühne</button>
+</div>
 
 <!-- 100% VOLLE BILDSCHIRMHÖHE: NUR DIE BEIDEN KACHELN, DARUNTER NICHTS MEHR -->
 <main class="stage-full" id="mainStage">
@@ -715,7 +774,35 @@ function showDocInRightTile(doc) {
   document.getElementById("docPath").textContent = doc.path || doc.filename || "";
   document.getElementById("docBody").innerHTML = renderMarkdown(doc.markdown || doc.body || "");
   setRightTab("doc");
+  if (window.innerWidth <= 980) snapMobilePage(1);
 }
+
+function snapMobilePage(idx) {
+  const st = document.getElementById("mainStage");
+  if (!st) return;
+  st.scrollTo({ left: idx === 1 ? st.clientWidth : 0, behavior: "smooth" });
+  updateMobilePager(idx);
+}
+function updateMobilePager(idx) {
+  const l = document.getElementById("mpLeft"), r = document.getElementById("mpRight");
+  if (!l || !r) return;
+  l.classList.toggle("active", idx === 0);
+  r.classList.toggle("active", idx === 1);
+}
+(function initMobileSwipeSync() {
+  const st = document.getElementById("mainStage");
+  if (!st) return;
+  let t = null;
+  st.addEventListener("scroll", () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (window.innerWidth <= 980) {
+        const idx = st.scrollLeft >= st.clientWidth * 0.45 ? 1 : 0;
+        updateMobilePager(idx);
+      }
+    }, 60);
+  }, { passive: true });
+})();
 
 async function openDocDirect(fname) {
   try {
