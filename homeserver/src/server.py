@@ -34,6 +34,7 @@ from projects_store import (
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+DOCS_DIR = BASE_DIR / "docs"
 CONFIG_DIR = BASE_DIR / "config"
 DATA_DIR = BASE_DIR / "data"
 SKILLS_FILE = CONFIG_DIR / "skills.json"
@@ -679,6 +680,57 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
     snap = read_vault_snapshot()
     vitals = get_system_vitals()
 
+    # Tier 1b: Reales Dokument öffnen & rechts anzeigen (z. B. "Öffne mir den Implementierungsplan")
+    if re.search(r"\b(implementierungsplan|umsetzungsplan|transkript|dokument|plan)\b", ql) and re.search(r"\b(zeig|öffne|oeffne|wo ist|lies|was steht|anzeig|mach.*auf|her)\b", ql):
+        doc_file = None
+        if "transkript" in ql:
+            cand = DOCS_DIR / "TRANSKRIPT-rS8NQr95Ddo.md"
+            if cand.exists():
+                doc_file = cand
+        if doc_file is None:
+            for name in ("IMPLEMENTIERUNGSPLAN-claude-os-v2-editorial-gold.md", "IMPLEMENTIERUNGSPLAN-claude-os.md"):
+                cand = DOCS_DIR / name
+                if cand.exists():
+                    doc_file = cand
+                    break
+        if doc_file and doc_file.exists():
+            md_text = doc_file.read_text(encoding="utf-8", errors="ignore")
+            headings = [l.lstrip("# ").strip() for l in md_text.splitlines() if l.startswith("## ")][:6]
+            doc_obj = {
+                "title": doc_file.stem.replace("-", " "),
+                "filename": doc_file.name,
+                "path": str(doc_file),
+                "markdown": md_text[:28000],
+            }
+            # In die eigene isolierte View des Partners schreiben
+            try:
+                PROJECTS.save_agent_view(
+                    project_slug,
+                    partner,
+                    partner,
+                    {
+                        "headline": doc_obj["title"],
+                        "blocks": [{"type": "document_panel", "title": doc_obj["filename"], "body": md_text[:12000]}],
+                    },
+                )
+            except Exception:
+                pass
+            intro = "Haha, na klar Sascha! " if partner == "gpee" else "Alles klar, Sascha. "
+            sec_txt = ", ".join(headings[:5]) if headings else "alle Phasen und Prüfkriterien"
+            spoken = (
+                f"{intro}Ich habe dir den {doc_file.name.replace('.md', '')} direkt rechts geöffnet. "
+                f"Darin geht es um: {sec_txt}. "
+                "Sag mir einfach, welchen Abschnitt wir zuerst durchgehen oder anpassen sollen."
+            )
+            return {
+                "tier": 1,
+                "partner": partner,
+                "mood": "freut_sich" if partner == "gpee" else "bereit",
+                "antwort": spoken,
+                "right_doc": doc_obj,
+                "view_updated": True,
+            }
+
     # Tier 1: Schnelle System-/Zeit-Regeln (0 KI-Kosten)
     if re.search(r"\b(uhr|uhrzeit|spät|datum|welcher tag)\b", ql):
         return {"tier": 1, "partner": partner, "mood": "bereit", "antwort": f"Es ist {datetime.now().strftime('%H:%M Uhr am %d.%m.%Y')}."}
@@ -952,6 +1004,27 @@ class Handler(BaseHTTPRequestHandler):
                     ctype = "image/jpeg" if fp.suffix == ".jpg" else ("image/webp" if fp.suffix == ".webp" else "image/png")
                     return self._send_bytes(fp.read_bytes(), ctype)
             return self._send_json({"ok": False, "fehler": "Avatar nicht gefunden"}, 404)
+        if p == "/api/docs":
+            files = []
+            if DOCS_DIR.exists():
+                for f in sorted(DOCS_DIR.glob("*.md")):
+                    files.append({"name": f.name, "title": f.stem.replace("-", " "), "size": f.stat().st_size})
+            return self._send_json({"ok": True, "docs": files})
+        if p.startswith("/api/docs/"):
+            fname = p[len("/api/docs/"):].strip("/")
+            if re.match(r"^[A-Za-z0-9._-]+\.md$", fname):
+                fp = DOCS_DIR / fname
+                if fp.exists():
+                    return self._send_json({
+                        "ok": True,
+                        "doc": {
+                            "title": fp.stem.replace("-", " "),
+                            "filename": fp.name,
+                            "path": str(fp),
+                            "markdown": fp.read_text(encoding="utf-8", errors="ignore")[:32000],
+                        },
+                    })
+            return self._send_json({"ok": False, "fehler": "Dokument nicht gefunden"}, 404)
         if p == "/api/projects":
             qs = parse_qs(urlparse(self.path).query)
             fp_partner = (qs.get("partner") or [None])[0]

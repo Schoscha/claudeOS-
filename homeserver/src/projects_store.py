@@ -452,7 +452,7 @@ class ProjectStore:
         with self.lock:
             meta = self.check_access(slug, caller_agent)
             vpath = self._pdir(meta["slug"]) / "views" / f"{target_agent}.json"
-            allowed_types = {"decision_card", "task_list", "media_panel", "data_table", "metric_row", "action_bar", "excalidraw_focus", "note"}
+            allowed_types = {"decision_card", "task_list", "media_panel", "data_table", "metric_row", "action_bar", "excalidraw_focus", "note", "document_panel"}
             raw_blocks = view_data.get("blocks") if isinstance(view_data.get("blocks"), list) else []
             clean_blocks = []
             for b in raw_blocks[:12]:
