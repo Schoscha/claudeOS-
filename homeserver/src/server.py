@@ -817,6 +817,8 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
     mood, clean_reply, ui_update = parse_agent_reply(raw_reply)
     view_updated = False
     board_updated = False
+    board_add = []
+    board_remove = []
     decision_added = None
     if ui_update:
         if isinstance(ui_update.get("blocks"), list):
@@ -830,10 +832,14 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
                 decision_added = PROJECTS.add_decision(project_slug, partner, ui_update["decision"])
             except Exception:
                 pass
-        if isinstance(ui_update.get("board_add"), list) and ui_update["board_add"]:
+        b_add = ui_update.get("board_add") if isinstance(ui_update.get("board_add"), list) else []
+        b_rem = ui_update.get("board_remove") if isinstance(ui_update.get("board_remove"), list) else []
+        if b_add or b_rem:
             try:
-                PROJECTS.patch_board(project_slug, ui_update["board_add"], actor=partner)
+                PROJECTS.patch_board(project_slug, b_add, b_rem, actor=partner)
                 board_updated = True
+                board_add = b_add
+                board_remove = b_rem
             except Exception:
                 pass
 
@@ -846,6 +852,8 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
         "antwort": clean_reply or "Ich bin bereit.",
         "view_updated": view_updated,
         "board_updated": board_updated,
+        "board_add": board_add,
+        "board_remove": board_remove,
         "decision_added": decision_added,
     }
 
@@ -1015,6 +1023,27 @@ class Handler(BaseHTTPRequestHandler):
             if fp.exists():
                 return self._send_bytes(fp.read_bytes(), "application/javascript; charset=utf-8")
             return self._send_json({"ok": False, "fehler": "whiteboard.js fehlt"}, 404)
+        if p == "/excalidraw" or p.startswith("/excalidraw/"):
+            ex_root = (STATIC_DIR / "excalidraw").resolve()
+            rel = p[len("/excalidraw"):].lstrip("/") or "index.html"
+            fp = (ex_root / rel).resolve()
+            if str(fp).startswith(str(ex_root)) and fp.is_file():
+                ext = fp.suffix.lower()
+                mime_map = {
+                    ".html": "text/html; charset=utf-8",
+                    ".js": "application/javascript; charset=utf-8",
+                    ".mjs": "application/javascript; charset=utf-8",
+                    ".css": "text/css; charset=utf-8",
+                    ".json": "application/json; charset=utf-8",
+                    ".svg": "image/svg+xml",
+                    ".png": "image/png",
+                    ".jpg": "image/jpeg",
+                    ".woff2": "font/woff2",
+                    ".woff": "font/woff",
+                    ".ttf": "font/ttf",
+                }
+                return self._send_bytes(fp.read_bytes(), mime_map.get(ext, "application/octet-stream"))
+            return self._send_json({"ok": False, "fehler": "Excalidraw Asset nicht gefunden"}, 404)
         if p.startswith("/avatars/"):
             rel = p[len("/avatars/"):].strip("/")
             parts = rel.split("/")

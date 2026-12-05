@@ -476,14 +476,15 @@
         <button class="rtab" id="rtSys" onclick="setRightTab('sys')">⚙ System</button>
       </div>
       <div style="display:flex;gap:5px;align-items:center;">
+        <button class="primary mini" onclick="sendBoardToAgent()" title="Deine aktuelle Leinwand direkt an den aktiven Agenten senden">⚡ An <span id="sendBoardWho">Claude</span> senden</button>
         <button class="subtle mini" onclick="openDocDirect('IMPLEMENTIERUNGSPLAN-claude-os-v2-editorial-gold.md')" title="Implementierungsplan direkt öffnen">📋 Plan</button>
       </div>
     </div>
 
     <div class="right-body">
-      <!-- REITER 1: ECHTES EXCALIDRAW (ALLE CONTROLS IM BILD) -->
+      <!-- REITER 1: ECHTES SELF-HOSTED EXCALIDRAW (SAME-ORIGIN -> AGENTEN ZEICHNEN LIVE MIT!) -->
       <div class="rpane no-pad active" id="paneEx">
-        <iframe class="excalidraw-frame" id="excalidrawFrame" src="https://excalidraw.com/" allow="clipboard-read; clipboard-write" title="Excalidraw"></iframe>
+        <iframe class="excalidraw-frame" id="excalidrawFrame" src="/excalidraw/" allow="clipboard-read; clipboard-write" title="AgentsOS Excalidraw"></iframe>
       </div>
 
       <!-- REITER 2: LIVE-ANZEIGE (DOKUMENTE / ERKLÄRUNGEN / AGENT-VIEW) -->
@@ -720,6 +721,8 @@ async function setPartner(p) {
 
   const lbl = partnerLabel(p);
   document.getElementById("viewOwnerLbl").textContent = lbl;
+  const sbw = document.getElementById("sendBoardWho");
+  if (sbw) sbw.textContent = lbl;
   document.getElementById("quickInput").placeholder = `Frag ${lbl} (z. B. Öffne mir den Implementierungsplan)…`;
 
   const img = document.getElementById("avatarImg");
@@ -870,7 +873,45 @@ async function loadProjectState() {
     sp.className = "scope-pill" + (isPriv ? " priv" : "");
     sp.textContent = isPriv ? `🔒 Privat (${partnerLabel(d.meta.owner)})` : `🌐 OS-Wissen (${d.shared_count || 0})`;
     renderDecisions(d.decisions || []);
+    if (d.board && exReady) {
+      postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: d.board.elements || [] });
+    } else if (d.board) {
+      pendingBoardElements = d.board.elements || [];
+    }
   } catch (e) { showToast(e.message); }
+}
+
+// BIDIREKTIONALE EXCALIDRAW-BRIDGE (SAME-ORIGIN /excalidraw/)
+let exReady = false;
+let pendingBoardElements = null;
+function postExcalidraw(msg) {
+  const f = document.getElementById("excalidrawFrame");
+  if (f && f.contentWindow) f.contentWindow.postMessage(msg, "*");
+}
+window.addEventListener("message", async (ev) => {
+  const msg = ev.data;
+  if (!msg || typeof msg !== "object") return;
+  if (msg.type === "EXCALIDRAW_READY") {
+    exReady = true;
+    if (pendingBoardElements !== null) {
+      postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: pendingBoardElements });
+      pendingBoardElements = null;
+    } else {
+      try {
+        const b = await apiGet(`/api/projects/${encodeURIComponent(currentProject)}/board?partner=${encodeURIComponent(currentPartner)}`);
+        if (b.board) postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: b.board.elements || [] });
+      } catch {}
+    }
+  } else if (msg.type === "EXCALIDRAW_CHANGED" && Array.isArray(msg.elements)) {
+    try {
+      await apiPost(`/api/projects/${encodeURIComponent(currentProject)}/board/save`, { elements: msg.elements, actor: "sascha" });
+    } catch {}
+  }
+});
+
+async function sendBoardToAgent() {
+  showToast(`Sende aktuelle Leinwand an ${partnerLabel(currentPartner)}…`);
+  await askPartner("Schau dir meine aktuellen Änderungen auf der Excalidraw-Leinwand genau an, fasse kurz zusammen was du siehst und setze die nächsten passenden Elemente direkt live über board_add auf der Leinwand um.", false);
 }
 
 // DECISIONS
@@ -936,6 +977,12 @@ async function askPartner(text, fromVoice) {
     document.getElementById("replyStrip").classList.add("show");
     if (res.right_doc) {
       showDocInRightTile(res.right_doc);
+    }
+    if (res.board_updated && ((res.board_add && res.board_add.length) || (res.board_remove && res.board_remove.length))) {
+      setRightTab("ex");
+      if (window.innerWidth <= 980) snapMobilePage(1);
+      postExcalidraw({ type: "EXCALIDRAW_PATCH", add: res.board_add || [], removeIds: res.board_remove || [] });
+      showToast(`${partnerLabel(currentPartner)} hat live auf Excalidraw gezeichnet!`);
     }
     if (document.getElementById("chkTts").checked || fromVoice) {
       await speakText(reply, mood);

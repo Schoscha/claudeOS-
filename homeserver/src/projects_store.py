@@ -538,16 +538,24 @@ class ProjectStore:
         board = self.get_board(slug, partner)
         elems = board.get("elements") or []
         if not elems:
-            return "Whiteboard ist aktuell leer."
+            return "Excalidraw-Leinwand ist aktuell leer (Start-Koordinaten z. B. x=80, y=80)."
+        # Map bound text elements to container IDs for real Excalidraw JSON
+        bound_txt = {}
+        for e in elems:
+            if e.get("type") == "text" and e.get("containerId"):
+                bound_txt[e["containerId"]] = (e.get("text") or "").strip()
         parts = []
-        for e in elems[:20]:
-            lbl = (e.get("text") or e.get("label") or "").strip()
+        for e in elems[:30]:
+            if e.get("isDeleted"):
+                continue
+            if e.get("type") == "text" and e.get("containerId"):
+                continue
+            eid = e.get("id", "")
+            lbl = (e.get("text") or bound_txt.get(eid) or (e.get("label") or {}).get("text") if isinstance(e.get("label"), dict) else (e.get("text") or bound_txt.get(eid) or "")).strip()
             t = e.get("type", "obj")
-            if lbl:
-                parts.append(f"{t}('{lbl}')")
-            else:
-                parts.append(t)
-        return f"Whiteboard ({len(elems)} Elemente): " + ", ".join(parts)
+            x, y = int(e.get("x") or 0), int(e.get("y") or 0)
+            parts.append(f"{t}[id={eid[:8]},x={x},y={y}]" + (f"='{lbl[:40]}'" if lbl else ""))
+        return f"Excalidraw-Leinwand ({len(parts)} Elemente): " + "; ".join(parts)
 
     # --- Complete Prompt Context Builder (100% identical OS-Wissen) ---
     def build_system_prompt(self, slug: str, partner: str) -> str:
@@ -574,7 +582,7 @@ class ProjectStore:
         scope_note = (
             "PRIVATES THEMA (nur du und Sascha — die anderen beiden Agenten sehen nichts davon)."
             if meta.get("scope") == "private"
-            else "GEMEINSAMES OS-WISSEN (Claude, Gpee und Antigravity teilen exakt denselben Verlauf und dasselbe Whiteboard)."
+            else "GEMEINSAMES OS-WISSEN (Claude, Gpee und Antigravity teilen exakt denselben Verlauf und dieselbe Excalidraw-Leinwand)."
         )
 
         return (
@@ -582,14 +590,16 @@ class ProjectStore:
             f"AKTIVES PROJEKT: {meta['titel']} ({scope_note})\n"
             f"PROJEKT-STAND:\n{plan_md}\n\n"
             f"OFFENE ENTSCHEIDUNGEN/AUFGABEN:\n" + ("\n".join(dec_lines) if dec_lines else "- Keine offenen Punkte.") + "\n\n"
-            f"WHITEBOARD-STAND: {board_sum}\n\n"
+            f"AKTUELLE EXCALIDRAW-LEINWAND: {board_sum}\n\n"
             f"GEMEINSAMER UNTERHALTUNGSVERLAUF (alle 3 Partner identisch):\n"
             + ("\n".join(ctx_lines) if ctx_lines else "(noch keine Nachrichten)") + "\n\n"
             "ANTWORT-FORMAT:\n"
             "1. Beginne JEDE Antwort exakt mit einem Stimmungs-Tag: [mood:bereit], [mood:hoert_zu], [mood:denkt], [mood:arbeitet], [mood:freut_sich] oder [mood:warnung].\n"
             "2. Danach folgt deine natürliche, kurze Antwort auf Deutsch.\n"
-            "3. Optional kannst du am Ende deiner Antwort deine EIGENE rechte Anzeige oder das Whiteboard aktualisieren mit:\n"
-            "   <<<UI_UPDATE>>>{\"headline\":\"...\",\"blocks\":[{\"type\":\"note\",\"title\":\"...\",\"body\":\"...\"}],\"decision\":{\"titel\":\"...\",\"fakten\":[\"...\"],\"vorschlag\":\"...\"},\"board_add\":[{\"type\":\"rectangle\",\"text\":\"...\",\"x\":120,\"y\":120}]}<<<END_UI_UPDATE>>>\n"
+            "3. Du kannst LIVE auf die echte Excalidraw-Leinwand zeichnen oder Elemente entfernen/umbauen, indem du am Ende exakt folgenden Block anhängst:\n"
+            "   <<<UI_UPDATE>>>{\"board_add\":[{\"type\":\"rectangle\",\"x\":100,\"y\":100,\"width\":220,\"height\":80,\"text\":\"Titel\",\"strokeColor\":\"#d4af37\",\"backgroundColor\":\"#1a2028\"}],\"board_remove\":[]}<<<END_UI_UPDATE>>>\n"
+            "   Erlaubte Typen in board_add: rectangle, ellipse, diamond, text, arrow (mit x,y,width,height,text,strokeColor,backgroundColor). "
+            "   Wenn Sascha dich bittet etwas zu zeichnen, zu skizzieren, auf der Leinwand zu ergänzen oder seine Änderungen umzusetzen, nutze IMMER board_add mit sauber verteilten Koordinaten ohne Überlappung!\n"
         )
 
 
