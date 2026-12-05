@@ -754,7 +754,8 @@ async function setPartner(p) {
   const lbl = partnerLabel(p);
   document.getElementById("chatPartnerName").textContent = lbl;
   document.getElementById("viewOwnerLbl").textContent = lbl;
-  document.getElementById("viewOwnerInline").textContent = lbl;
+  const voi = document.getElementById("viewOwnerInline");
+  if (voi) voi.textContent = lbl;
   document.getElementById("wbPartnerName").textContent = lbl;
   document.getElementById("chatInput").placeholder = `Mit ${lbl} sprechen oder Auftrag geben…`;
 
