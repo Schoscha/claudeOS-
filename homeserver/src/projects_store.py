@@ -534,6 +534,9 @@ class ProjectStore:
             self._save_json(bpath, board)
             return board
 
+    def clear_board(self, slug: str, actor: str = "claude") -> dict:
+        return self.save_board(slug, [], {"viewBackgroundColor": "#141920"}, actor=actor)
+
     def summarize_board(self, slug: str, partner: str) -> str:
         board = self.get_board(slug, partner)
         elems = board.get("elements") or []
@@ -593,13 +596,15 @@ class ProjectStore:
             f"AKTUELLE EXCALIDRAW-LEINWAND: {board_sum}\n\n"
             f"GEMEINSAMER UNTERHALTUNGSVERLAUF (alle 3 Partner identisch):\n"
             + ("\n".join(ctx_lines) if ctx_lines else "(noch keine Nachrichten)") + "\n\n"
-            "ANTWORT-FORMAT:\n"
+            "ANTWORT-FORMAT & STRENGE REGELN:\n"
             "1. Beginne JEDE Antwort exakt mit einem Stimmungs-Tag: [mood:bereit], [mood:hoert_zu], [mood:denkt], [mood:arbeitet], [mood:freut_sich] oder [mood:warnung].\n"
-            "2. Danach folgt deine natürliche, kurze Antwort auf Deutsch.\n"
-            "3. Du kannst LIVE auf die echte Excalidraw-Leinwand zeichnen oder Elemente entfernen/umbauen, indem du am Ende exakt folgenden Block anhängst:\n"
-            "   <<<UI_UPDATE>>>{\"board_add\":[{\"type\":\"rectangle\",\"x\":100,\"y\":100,\"width\":220,\"height\":80,\"text\":\"Titel\",\"strokeColor\":\"#d4af37\",\"backgroundColor\":\"#1a2028\"}],\"board_remove\":[]}<<<END_UI_UPDATE>>>\n"
-            "   Erlaubte Typen in board_add: rectangle, ellipse, diamond, text, arrow (mit x,y,width,height,text,strokeColor,backgroundColor). "
-            "   Wenn Sascha dich bittet etwas zu zeichnen, zu skizzieren, auf der Leinwand zu ergänzen oder seine Änderungen umzusetzen, nutze IMMER board_add mit sauber verteilten Koordinaten ohne Überlappung!\n"
+            "2. Antworte danach kurz, direkt und natürlich auf Deutsch (1–3 Sätze). Erfinde NIEMALS Slash-Befehle wie '/switch' oder '/context' und behaupte NIEMALS, du hättest etwas geändert, ohne den passenden UI_UPDATE-Block anzuhängen!\n"
+            "3. Verfügbare echte UI-Aktionen im Block <<<UI_UPDATE>>>{...}<<<END_UI_UPDATE>>> am Ende:\n"
+            "   - Partner komplett wechseln (Avatar + Stimme + Oberfläche): {\"switch_partner\":\"gpee\"} (Werte: claude | gpee | antigravity)\n"
+            "   - Auf Excalidraw zeichnen: {\"board_add\":[{\"type\":\"rectangle\",\"x\":100,\"y\":100,\"width\":220,\"height\":80,\"text\":\"Titel\",\"strokeColor\":\"#d4af37\",\"backgroundColor\":\"#1a2028\"}]}\n"
+            "   - Excalidraw komplett leeren: {\"board_clear\":true}\n"
+            "   - Webseite/Vorschau rechts öffnen: {\"open_url\":{\"title\":\"...\",\"url\":\"...\"}}\n"
+            "   Erlaubte Typen in board_add: rectangle, ellipse, diamond, text, arrow.\n"
         )
 
 

@@ -687,6 +687,112 @@ def call_openai_compat(base_url: str, api_key: str, model: str, sys_msg: str, us
         return False, str(e)
 
 
+_SITES_CACHE = {"ts": 0.0, "items": []}
+
+
+def get_sascha_sites() -> list[dict]:
+    """Cached Index aller Portfolio- und Ausgabe-Webseiten auf VPS sascha-kruss-1."""
+    now = time.time()
+    if _SITES_CACHE["items"] and (now - _SITES_CACHE["ts"]) < 300:
+        return _SITES_CACHE["items"]
+    remote_py = r"""
+import json
+from pathlib import Path
+out = []
+p1 = Path("/home/sascha-kruss-portfolio/htdocs/portfolio.sascha-kruss.de")
+if p1.exists():
+    for d in sorted(p1.iterdir()):
+        if d.is_dir() and not d.name.startswith(".") and not d.name.startswith("_"):
+            out.append({"name": d.name, "source": "portfolio", "url": f"/portfolio/{d.name}/"})
+p2 = Path("/home/sascha-central/htdocs/central.sascha-kruss.de/ausgabe/webseiten")
+if p2.exists():
+    for d in sorted(p2.iterdir()):
+        if d.is_dir() and not d.name.startswith("."):
+            out.append({"name": d.name, "source": "ausgabe", "url": f"/ausgabe/webseiten/{d.name}/"})
+print(json.dumps(out, ensure_ascii=False))
+"""
+    try:
+        proc = subprocess.run(
+            ["ssh", "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", "root@100.71.9.93", "python3 -"],
+            input=remote_py.encode("utf-8"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=8,
+        )
+        if proc.returncode == 0 and proc.stdout:
+            items = json.loads(proc.stdout.decode("utf-8", errors="ignore"))
+            if isinstance(items, list):
+                _SITES_CACHE["items"] = items
+                _SITES_CACHE["ts"] = now
+                return items
+    except Exception:
+        pass
+    return _SITES_CACHE["items"]
+
+
+def search_sascha_site(query: str) -> dict | None:
+    """Findet die am besten passende Portfolio- oder Ausgabe-Webseite anhand von Schlüsselwörtern (z. B. 'Fliesen Pink')."""
+    stop = {
+        "öffne", "oeffne", "zeig", "zeige", "mir", "mal", "bitte", "die", "der", "das", "den", "dem", "für", "fuer",
+        "eine", "einen", "ein", "entwurfs", "entwurf", "webseite", "website", "seite", "homepage", "landingpage",
+        "bei", "im", "in", "aus", "von", "vom", "portfolio", "ausgabe", "glaube", "ich", "dass", "dritte", "zweite", "erste",
+        "kurz", "gucken", "wie", "aussah", "rechts", "auf", "mach", "anzeigen", "lade", "bitte", "noch",
+    }
+    raw_words = re.findall(r"[a-zäöüß0-9]{3,}", (query or "").lower())
+    tokens = [w for w in raw_words if w not in stop]
+    if not tokens:
+        return None
+    best = None
+    best_score = 0
+    for item in get_sascha_sites():
+        hay = item["name"].lower().replace("-", " ").replace("_", " ")
+        score = 0
+        for tok in tokens:
+            if tok in hay:
+                score += 2 if len(tok) >= 4 else 1
+        if item["source"] == "portfolio" and "portfolio" in (query or "").lower():
+            score += 1
+        if score > best_score:
+            best_score = score
+            best = item
+    return best if best_score >= 2 else None
+
+
+def detect_switch_intent(text: str) -> tuple[str | None, str]:
+    """Erkennt Partner-Wechsel inkl. deutscher STT-Schreibweisen (JP, GP, Gippy, Cloud, Claudia, Antigravity)."""
+    s = (text or "").strip()
+    target_re = r"(claude|claud|cloud|claudia|klot|kloud|gpee|g\s*p|gp|j\s*p|jp|jaypee|jeepee|gippy|gipi|jipi|chipi|chippy|jeep|giepi|gibi|gb|antigravity|anti\s*gravity|antigrav|live[\s-]*ring)"
+    cmd_re = rf"\b(?:wechsel(?:e|n)?|switch|geh(?:e)?|schalt(?:e)?|spring(?:e)?|hol(?:e)?|zeig(?:e)?|öffne|oeffne|sprich|rede|reden|sprechen|zu)\b[^.!?\n]{{0,32}}\b{target_re}\b"
+    m = re.search(cmd_re, s, re.I)
+    if not m:
+        # Auch "mit JP reden" / "mit Gpee sprechen"
+        m = re.search(rf"\bmit\s+{target_re}\s+(?:reden|sprechen|chatten|weiter)\b", s, re.I)
+    if not m:
+        return None, ""
+    who = re.sub(r"\s+", "", m.group(1).lower())
+    if re.match(r"^(gpee|gp|jp|jaypee|jeepee|gippy|gipi|jipi|chipi|chippy|jeep|giepi|gibi|gb)$", who):
+        target = "gpee"
+    elif re.match(r"^(antigravity|antigrav|live-?ring)$", who):
+        target = "antigravity"
+    else:
+        target = "claude"
+    rest = s[m.end():].strip(" ,.:!?")
+    rest = re.sub(r"^(?:und|bitte|mal|reden|sprechen)\b[\s,.:]*", "", rest, flags=re.I).strip()
+    return target, rest
+
+
+def _next_board_pos(slug: str, partner: str) -> tuple[int, int]:
+    try:
+        b = PROJECTS.get_board(slug, partner)
+        elems = [e for e in (b.get("elements") or []) if not e.get("isDeleted") and not e.get("containerId")]
+        n = len(elems)
+        col = n % 3
+        row = n // 3
+        return 80 + col * 260, 80 + row * 140
+    except Exception:
+        return 100, 100
+
+
 # --- JEV 3-Tier Router (mit gemeinsamem OS-Wissen & privaten Themen) ---
 def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein") -> dict:
     q = (text or "").strip()
@@ -696,6 +802,65 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
 
     # Zugriffsprüfung für private Themen (themen ohne die anderen agenten)
     PROJECTS.check_access(project_slug, partner)
+
+    # Tier 0: Echter Partner-Wechsel (schaltet die gesamte Oberfläche um!)
+    sw_target, sw_rest = detect_switch_intent(q)
+    if sw_target and not re.search(r"\b(nicht|kein)\s+wechsel", ql):
+        greetings = {
+            "gpee": "Haha, hey Sascha! Ich bin jetzt da — worum geht’s?",
+            "claude": "Hey Sascha! Claude ist jetzt da — was machen wir?",
+            "antigravity": "Antigravity ist aktiv. Live-Ring und Verbund sind bereit.",
+        }
+        return {
+            "tier": 1,
+            "partner": sw_target,
+            "switch_partner": sw_target,
+            "mood": "freut_sich",
+            "antwort": greetings.get(sw_target, "Gewechselt und bereit."),
+        }
+
+    # Tier 0b: Excalidraw Leinwand deterministisch leeren ("mach die Leinwand sauber")
+    if re.search(r"\b(leinwand|excalidraw|board|tafel)\b", ql) and re.search(r"\b(sauber|leer|leere|leeren|lösch|loesch|zurücksetz|zuruecksetz|alles\s+weg|reset|clean)\b", ql):
+        PROJECTS.clear_board(project_slug, actor=partner)
+        return {
+            "tier": 1,
+            "partner": partner,
+            "mood": "bereit",
+            "board_clear": True,
+            "board_updated": True,
+            "antwort": "Erledigt — die Excalidraw-Leinwand ist jetzt komplett sauber.",
+        }
+
+    # Tier 0c: Excalidraw direktes Formen-Zeichnen (100% zuverlässig auch ohne LLM-JSON!)
+    if re.search(r"\b(leinwand|excalidraw|board)\b", ql) and re.search(r"\b(kreis|ellipse|rechteck|box|kasten|raute|diamant|pfeil)\b", ql) and not re.search(r"\b(nicht|entfern|lösch|weg)\b", ql):
+        x, y = _next_board_pos(project_slug, partner)
+        added = []
+        color = "#d4af37" if partner == "claude" else ("#ff2a85" if partner == "gpee" else "#7dd3fc")
+        m_lbl = re.search(r"['\"„]([^'\"“]{1,40})['\"“]", q)
+        lbl = m_lbl.group(1) if m_lbl else ""
+        if re.search(r"\b(kreis|ellipse)\b", ql):
+            added.append({"type": "ellipse", "x": x, "y": y, "width": 160, "height": 160, "text": lbl or "Kreis", "strokeColor": color, "backgroundColor": "#1a2028"})
+            x += 220
+        if re.search(r"\b(rechteck|box|kasten)\b", ql):
+            added.append({"type": "rectangle", "x": x, "y": y, "width": 220, "height": 100, "text": lbl or "Box", "strokeColor": color, "backgroundColor": "#1a2028"})
+            x += 250
+        if re.search(r"\b(raute|diamant)\b", ql):
+            added.append({"type": "diamond", "x": x, "y": y, "width": 170, "height": 120, "text": lbl or "Entscheidung", "strokeColor": color, "backgroundColor": "#1a2028"})
+            x += 210
+        if re.search(r"\bpfeil\b", ql):
+            added.append({"type": "arrow", "x": x, "y": y + 40, "width": 140, "height": 0, "strokeColor": color})
+        if added:
+            PROJECTS.patch_board(project_slug, added, actor=partner)
+            names = ", ".join(e.get("text") or e["type"] for e in added)
+            return {
+                "tier": 1,
+                "partner": partner,
+                "mood": "arbeitet",
+                "board_updated": True,
+                "board_add": added,
+                "board_remove": [],
+                "antwort": f"Erledigt! Ich habe {names} live auf deine Excalidraw-Leinwand gezeichnet.",
+            }
 
     snap = read_vault_snapshot()
     vitals = get_system_vitals()
@@ -751,7 +916,7 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
                 "view_updated": True,
             }
 
-    # Tier 1c: Webseite / URL auf Zuruf direkt rechts öffnen
+    # Tier 1c: Webseite / Portfolio / Ausgabe-Seite auf Zuruf direkt rechts öffnen (z. B. "Fliesen Pink")
     m_url = re.search(r"(https?://[^\s<>\"']+)", q)
     if (m_url or ("central station" in ql or "central.sascha-kruss.de" in ql)) and re.search(r"\b(zeig|öffne|oeffne|lade|webseite|seite|anzeig|mach.*auf)\b", ql):
         target_url = m_url.group(1).rstrip(".,;)") if m_url else "https://central.sascha-kruss.de/main/"
@@ -763,6 +928,17 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
             "antwort": f"{intro}Ich habe dir {target_url} direkt rechts in der Live-Anzeige geöffnet.",
             "right_url": {"title": target_url.replace("https://", "").replace("http://", "")[:60], "url": target_url},
         }
+    if re.search(r"\b(webseite|website|seite|entwurf|entwurfs|portfolio|vorschau|gucken|öffne|oeffne|zeig)\b", ql) and not re.search(r"\b(implementierungsplan|transkript|leinwand|excalidraw)\b", ql):
+        site = search_sascha_site(q)
+        if site:
+            intro = "Gefunden, Sascha! " if partner == "gpee" else "Gefunden. "
+            return {
+                "tier": 1,
+                "partner": partner,
+                "mood": "freut_sich",
+                "antwort": f"{intro}Ich habe dir {site['name']} direkt rechts in der Live-Anzeige geöffnet.",
+                "right_url": {"title": site["name"], "url": site["url"]},
+            }
 
     # Tier 1d: Neueste Bilder aus Central Ausgabe auf Zuruf rechts anzeigen
     if re.search(r"\b(bilder|fotos|grafiken|ausgabe)\b", ql) and re.search(r"\b(zeig|öffne|oeffne|letzte|neueste|anzeig)\b", ql):
@@ -855,10 +1031,18 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
     mood, clean_reply, ui_update = parse_agent_reply(raw_reply)
     view_updated = False
     board_updated = False
+    board_clear = False
     board_add = []
     board_remove = []
+    switch_partner = None
+    right_url = None
     decision_added = None
     if ui_update:
+        sp = ui_update.get("switch_partner")
+        if sp in PARTNERS:
+            switch_partner = sp
+        if isinstance(ui_update.get("open_url"), dict) and ui_update["open_url"].get("url"):
+            right_url = ui_update["open_url"]
         if isinstance(ui_update.get("blocks"), list):
             try:
                 PROJECTS.save_agent_view(project_slug, partner, partner, ui_update)
@@ -868,6 +1052,13 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
         if isinstance(ui_update.get("decision"), dict):
             try:
                 decision_added = PROJECTS.add_decision(project_slug, partner, ui_update["decision"])
+            except Exception:
+                pass
+        if ui_update.get("board_clear"):
+            try:
+                PROJECTS.clear_board(project_slug, actor=partner)
+                board_clear = True
+                board_updated = True
             except Exception:
                 pass
         b_add = ui_update.get("board_add") if isinstance(ui_update.get("board_add"), list) else []
@@ -883,15 +1074,18 @@ def jev_route(text: str, agent: str = "claude", project_slug: str = "allgemein")
 
     return {
         "tier": 2,
-        "partner": partner,
+        "partner": switch_partner or partner,
+        "switch_partner": switch_partner,
         "provider": prov,
         "model": model,
         "mood": mood,
         "antwort": clean_reply or "Ich bin bereit.",
         "view_updated": view_updated,
         "board_updated": board_updated,
+        "board_clear": board_clear,
         "board_add": board_add,
         "board_remove": board_remove,
+        "right_url": right_url,
         "decision_added": decision_added,
     }
 
@@ -1049,8 +1243,38 @@ class Handler(BaseHTTPRequestHandler):
             return self._proxy_fcc("DELETE")
         return self._send_json({"ok": False, "fehler": "Not found"}, 404)
 
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        self.end_headers()
+
+    def _proxy_sameorigin_site(self, upstream_base: str, subpath: str):
+        """Proxied Portfolio-/Ausgabe-Webseiten Same-Origin ohne X-Frame-Options, damit Iframe-Vorschau rechts klappt."""
+        import urllib.error
+        url = upstream_base.rstrip("/") + "/" + subpath.lstrip("/")
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "AgentsOS-Preview/1.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = resp.read()
+                ctype = resp.headers.get("Content-Type", "application/octet-stream")
+                self.send_response(resp.status)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(data)
+        except urllib.error.HTTPError as e:
+            self._send_bytes(e.read(), e.headers.get("Content-Type", "text/html"), e.code)
+        except Exception as e:
+            self._send_json({"ok": False, "fehler": str(e)}, 502)
+
     def do_GET(self):
         p = urlparse(self.path).path
+        if p.startswith("/portfolio/"):
+            return self._proxy_sameorigin_site("https://portfolio.sascha-kruss.de", p[len("/portfolio/"):])
+        if p.startswith("/ausgabe/"):
+            return self._proxy_sameorigin_site("https://central.sascha-kruss.de/ausgabe", p[len("/ausgabe/"):])
         if p == "/claude-os-fcc-inject.js":
             fp = STATIC_DIR / "claude-os-fcc-inject.js"
             if fp.exists():

@@ -499,7 +499,7 @@
     <span class="brand-emblem"></span>
     <div>
       <div class="brand-title">AgentsOS</div>
-      <div class="brand-sub">Editorial Gold · 3-Partner-Verbund</div>
+      <div class="brand-sub">Editorial Gold · v2.5</div>
     </div>
   </div>
 
@@ -586,6 +586,7 @@
         <button class="rtab" id="rtSys" onclick="setRightTab('sys')">⚙ System</button>
       </div>
       <div style="display:flex;gap:5px;align-items:center;">
+        <button class="subtle mini" id="btnClearBoard" onclick="clearBoardNow()" title="Excalidraw-Leinwand komplett leeren">🧹</button>
         <button class="primary mini" id="btnSendBoard" onclick="sendBoardToAgent()" title="Deine aktuelle Leinwand direkt an den aktiven Agenten senden">⚡ An <span id="sendBoardWho">Claude</span></button>
       </div>
     </div>
@@ -858,6 +859,8 @@ function setRightTab(tab) {
   }
   const bsb = document.getElementById("btnSendBoard");
   if (bsb) bsb.style.display = tab === "ex" ? "inline-flex" : "none";
+  const bcb = document.getElementById("btnClearBoard");
+  if (bcb) bcb.style.display = tab === "ex" ? "inline-flex" : "none";
 }
 
 window.addEventListener("scroll", () => {
@@ -1058,7 +1061,7 @@ async function toggleProjectScope() {
   await loadProjects(); await loadProjectState();
 }
 
-async function loadProjectState() {
+async function loadProjectState(skipBoard) {
   try {
     const d = await apiGet(`/api/projects/${encodeURIComponent(currentProject)}/state?partner=${encodeURIComponent(currentPartner)}`);
     currentMeta = d.meta;
@@ -1069,10 +1072,9 @@ async function loadProjectState() {
     renderDecisions(d.decisions || []);
     renderChatDrawer(d.chat || []);
     if (d.view) renderAgentViewBlocks(d.view);
-    if (d.board && exReady) {
-      postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: d.board.elements || [] });
-    } else if (d.board) {
-      pendingBoardElements = d.board.elements || [];
+    if (!skipBoard && d.board) {
+      if (exReady) postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: d.board.elements || [] });
+      else pendingBoardElements = d.board.elements || [];
     }
   } catch (e) { showToast(e.message); }
 }
@@ -1108,6 +1110,14 @@ window.addEventListener("message", async (ev) => {
 async function sendBoardToAgent() {
   showToast(`Sende aktuelle Leinwand an ${partnerLabel(currentPartner)}…`);
   await askPartner("Schau dir meine aktuellen Änderungen auf der Excalidraw-Leinwand genau an, fasse kurz zusammen was du siehst und setze die nächsten passenden Elemente direkt live über board_add auf der Leinwand um.", false);
+}
+
+async function clearBoardNow() {
+  try {
+    await apiPost(`/api/projects/${encodeURIComponent(currentProject)}/board/save`, { elements: [], actor: "sascha" });
+    postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: [] });
+    showToast("Excalidraw-Leinwand komplett geleert.");
+  } catch (e) { showToast(e.message); }
 }
 
 // DECISIONS
@@ -1162,14 +1172,19 @@ async function sendQuick(ev) {
 
 function detectPartnerSwitch(raw) {
   const s = (raw || "").trim();
-  const cmdRe = /\b(?:wechsel(?:e|n)?|geh(?:e)?|schalt(?:e)?|spring(?:e)?|hol(?:e)?|zeig(?:e)?|öffne|oeffne|sprich\s+mit|rede\s+mit|zu)\s+(?:bitte\s+)?(?:mal\s+)?(?:zu\s+|auf\s+|mit\s+)?(claude|claud|klot|gpee|g\s*p|gp|gippy|gipi|jipi|chipi|jeep|antigravity|anti\s*gravity|antigrav|live[\s-]*ring)\b[,:.!\s]*(?:und\s+)?/i;
-  const m = s.match(cmdRe);
+  if (/\b(nicht|kein)\s+wechsel/i.test(s)) return null;
+  const targetSrc = "(claude|claud|cloud|claudia|klot|kloud|gpee|g\\s*p|gp|j\\s*p|jp|jaypee|jeepee|gippy|gipi|jipi|chipi|chippy|jeep|giepi|gibi|gb|antigravity|anti\\s*gravity|antigrav|live[\\s-]*ring)";
+  const cmdRe = new RegExp(`\\b(?:wechsel(?:e|n)?|switch|geh(?:e)?|schalt(?:e)?|spring(?:e)?|hol(?:e)?|zeig(?:e)?|öffne|oeffne|sprich|rede|reden|sprechen|zu)\\b[^.!?\\n]{0,32}\\b${targetSrc}\\b`, "i");
+  let m = s.match(cmdRe);
+  if (!m) {
+    m = s.match(new RegExp(`\\bmit\\s+${targetSrc}\\s+(?:reden|sprechen|chatten|weiter)\\b`, "i"));
+  }
   if (!m) return null;
   const who = m[1].toLowerCase().replace(/\s+/g, "");
   let target = "claude";
-  if (/^(gpee|gp|gippy|gipi|jipi|chipi|jeep)$/.test(who)) target = "gpee";
+  if (/^(gpee|gp|jp|jaypee|jeepee|gippy|gipi|jipi|chipi|chippy|jeep|giepi|gibi|gb)$/.test(who)) target = "gpee";
   else if (/^(antigravity|antigrav|livering|live-ring)$/.test(who)) target = "antigravity";
-  const rest = s.slice(m.index + m[0].length).trim();
+  const rest = s.slice(m.index + m[0].length).replace(/^[\s,.:!?]*(?:und|bitte|mal|reden|sprechen)\b[\s,.:!?]*/i, "").trim();
   return { partner: target, rest };
 }
 
@@ -1200,11 +1215,17 @@ async function askPartner(text, fromVoice) {
   setMood("denkt");
   try {
     const res = await apiPost("/api/jev", { text, agent: currentPartner, project: currentProject });
+    if (res.switch_partner && res.switch_partner !== currentPartner) {
+      await setPartner(res.switch_partner);
+      showToast(`Gewechselt zu ${partnerLabel(res.switch_partner)}`);
+    }
+    const activeP = res.switch_partner || currentPartner;
     const mood = res.mood || "bereit";
     const reply = res.antwort || "Bereit.";
     setMood(mood);
-    document.getElementById("replyStripTxt").textContent = `${partnerLabel(currentPartner)}: ${reply}`;
+    document.getElementById("replyStripTxt").textContent = `${partnerLabel(activeP)}: ${reply}`;
     document.getElementById("replyStrip").classList.add("show");
+    let touchedBoard = false;
     if (res.right_doc) {
       showDocInRightTile(res.right_doc);
     }
@@ -1214,15 +1235,22 @@ async function askPartner(text, fromVoice) {
     if (res.right_media) {
       showMediaInRightTile(res.right_media);
     }
-    if (res.board_updated && ((res.board_add && res.board_add.length) || (res.board_remove && res.board_remove.length))) {
+    if (res.board_clear) {
+      touchedBoard = true;
+      setRightTab("ex");
+      if (window.innerWidth <= 980) snapMobilePage(1);
+      postExcalidraw({ type: "EXCALIDRAW_LOAD", elements: [] });
+      showToast("Excalidraw-Leinwand geleert!");
+    } else if (res.board_updated && ((res.board_add && res.board_add.length) || (res.board_remove && res.board_remove.length))) {
+      touchedBoard = true;
       setRightTab("ex");
       if (window.innerWidth <= 980) snapMobilePage(1);
       postExcalidraw({ type: "EXCALIDRAW_PATCH", add: res.board_add || [], removeIds: res.board_remove || [] });
-      showToast(`${partnerLabel(currentPartner)} hat live auf Excalidraw gezeichnet!`);
+      showToast(`${partnerLabel(activeP)} hat live auf Excalidraw gezeichnet!`);
     }
-    loadProjectState();
+    loadProjectState(touchedBoard);
     if (document.getElementById("chkTts").checked || fromVoice) {
-      await speakText(reply, mood);
+      await speakText(reply, mood, activeP);
     }
   } catch (e) {
     setMood("warnung");
@@ -1289,8 +1317,8 @@ function playChime(up) {
 function matchWakeword(raw) {
   const s = (raw || "").trim();
   const patterns = [
-    { partner: "claude", re: /\b(?:hey\s+)?(?:claude|claud|klot|kloud)\s+zuh[öo]ren\b[,:.!\s]*/i },
-    { partner: "gpee", re: /\b(?:hey\s+)?(?:gpee|g\s*p|gp|gippy|gipi|jipi|chipi|jeep|gibi)\s+zuh[öo]ren\b[,:.!\s]*/i },
+    { partner: "claude", re: /\b(?:hey\s+)?(?:claude|claud|cloud|claudia|klot|kloud)\s+zuh[öo]ren\b[,:.!\s]*/i },
+    { partner: "gpee", re: /\b(?:hey\s+)?(?:gpee|g\s*p|gp|j\s*p|jp|jaypee|jeepee|gippy|gipi|jipi|chipi|chippy|jeep|giepi|gibi|gb)\s+zuh[öo]ren\b[,:.!\s]*/i },
     { partner: "antigravity", re: /\b(?:hey\s+)?(?:antigravity|anti\s*gravity|antigrav)\s+zuh[öo]ren\b[,:.!\s]*/i }
   ];
   for (const p of patterns) {
