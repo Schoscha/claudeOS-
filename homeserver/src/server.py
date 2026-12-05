@@ -14,6 +14,7 @@ import os
 import re
 import socket
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.request
@@ -230,18 +231,33 @@ def _wyoming_recv(sock: socket.socket):
 
 
 def wyoming_stt(audio_bytes: bytes, language: str = "de") -> str:
-    # Convert browser audio (webm/ogg/mp4/wav) -> 16kHz 16-bit mono PCM via ffmpeg
-    proc = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-ar", "16000", "-ac", "1", "-f", "s16le", "pipe:1"],
-        input=audio_bytes,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=25,
-    )
+    if not audio_bytes or len(audio_bytes) < 500:
+        return ""
+    # Write to a seekable temp file so mobile MP4/M4A (moov atom at EOF), WebM, OGG & WAV all decode cleanly
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="agentsos_stt_", suffix=".bin", delete=False) as tf:
+            tf.write(audio_bytes)
+            tmp_path = tf.name
+        proc = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", tmp_path, "-ar", "16000", "-ac", "1", "-f", "s16le", "pipe:1"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=35,
+        )
+    finally:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
     if proc.returncode != 0 or not proc.stdout:
-        raise RuntimeError(f"ffmpeg Fehler: {proc.stderr.decode('utf-8', errors='ignore')[:200]}")
+        err = proc.stderr.decode("utf-8", errors="ignore")[:200]
+        if not proc.stdout and proc.returncode == 0:
+            return ""
+        raise RuntimeError(f"ffmpeg Fehler: {err}")
     pcm = proc.stdout
-    with socket.create_connection((WHISPER_HOST, WHISPER_PORT), timeout=30) as sock:
+    with socket.create_connection((WHISPER_HOST, WHISPER_PORT), timeout=60) as sock:
         _wyoming_send(sock, "transcribe", {"language": language})
         _wyoming_send(sock, "audio-start", {"rate": 16000, "width": 2, "channels": 1})
         chunk_size = 4096

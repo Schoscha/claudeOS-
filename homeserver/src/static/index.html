@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Claude OS · Central — Editorial Gold Kommandozentrale</title>
+<title>AgentsOS · Editorial Gold Kommandozentrale</title>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -405,7 +405,7 @@
   <div class="brand">
     <span class="brand-emblem"></span>
     <div>
-      <div class="brand-title">Claude OS · Central</div>
+      <div class="brand-title">AgentsOS</div>
       <div class="brand-sub">Editorial Gold · 3-Partner-Verbund</div>
     </div>
   </div>
@@ -966,7 +966,8 @@ async function togglePtt() {
     mediaRec.onstop = async () => {
       stream.getTracks().forEach(t => t.stop());
       try {
-        const txt = await transcribeBlob(new Blob(recChunks, { type: "audio/webm" }));
+        const mime = (mediaRec && mediaRec.mimeType) || "audio/webm";
+        const txt = await transcribeBlob(new Blob(recChunks, { type: mime }));
         if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); }
       } catch (e) { showToast("STT: " + e.message); }
     };
@@ -995,7 +996,8 @@ async function toggleLiveCall() {
           mediaRec = new MediaRecorder(liveStream);
           mediaRec.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
           mediaRec.onstop = async () => {
-            const b = new Blob(recChunks, { type: "audio/webm" }); if (b.size < 2500) return;
+            const mime = (mediaRec && mediaRec.mimeType) || "audio/webm";
+            const b = new Blob(recChunks, { type: mime }); if (b.size < 2500) return;
             try { const txt = await transcribeBlob(b); if (txt) { if (wizMode) await handleWizardAnswer(txt); else await askPartner(txt, true); } } catch {}
             if (liveActive) setMood("hoert_zu");
           };
