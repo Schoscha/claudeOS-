@@ -143,16 +143,17 @@
   .status-pill.ok { color: var(--positive); border-color: rgba(159, 211, 180, 0.38); background: rgba(159, 211, 180, 0.10); }
   .status-pill.warn { color: var(--warning); border-color: rgba(230, 201, 120, 0.40); background: rgba(230, 201, 120, 0.10); }
 
-  /* 100% FULL-VIEWPORT 2-KACHEL-BÜHNE (RASTET BEIM SCROLLEN EIN, DARUNTER NICHTS MEHR) */
+  /* 100% FULL-VIEWPORT 2-KACHEL-BÜHNE (RASTET BEIM SCROLLEN EXAKT AUF 100% HÖHE EIN) */
   .stage-full {
     scroll-snap-align: start;
     scroll-snap-stop: always;
+    scroll-margin-top: 4px;
     height: calc(100dvh - 4px);
-    min-height: 580px;
-    padding: 12px 14px;
+    min-height: 0;
+    padding: 8px 12px;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 12px;
   }
   @media (max-width: 980px) {
     html { scroll-snap-type: none; }
